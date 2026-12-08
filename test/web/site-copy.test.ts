@@ -50,7 +50,7 @@ describe('the site says what the agent really does', () => {
   it('the config is the one these texts describe', () => {
     expect(risk.buyWithoutGithub).toBe(false);
     expect(risk.weakBuilderSizePct).toBe(0);
-    expect(risk.builders).toMatchObject({ buyMinScore: 70, buyRequireStrongMatch: true, buyMinAccountAgeDays: 30, recheckHours: 6, quietDays: 14 });
+    expect(risk.builders).toMatchObject({ buyMinScore: 60, buyRequireStrongMatch: true, buyMinAccountAgeDays: 14, recheckHours: 6, quietDays: 14 });
     expect(risk.exits).toMatchObject({ stopLossPct: null, trailingStopPct: null, liquidityBreakPct: null, timeStopHours: null, neverSellAtLoss: true });
     expect(risk.exits.takeProfit).toEqual([{ atMultiple: 3, sellCostMultiple: 1.1 }]);
     expect(risk.exits.moonbagPct).toBeGreaterThan(0);

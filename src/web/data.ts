@@ -486,7 +486,7 @@ export function rankHot<T extends HotFacts>(rows: T[], at: number, limit: number
 }
 
 /** The least builder score of the terminal's Safe column (the owner's "confirmed builders"). */
-export const SAFE_MIN_BUILDER_SCORE = 70;
+export const SAFE_MIN_BUILDER_SCORE = 60;
 
 export interface SafeFacts {
   isSignal: boolean;

@@ -134,11 +134,11 @@ export const riskSchema = z.object({
       /** Removed when the market cap fell more than this %. */
       mcapDropRemovePct: z.number().min(0).max(100).default(95),
       /** The agent buys only a builder score at least this high. */
-      buyMinScore: z.number().min(0).max(100).default(70),
+      buyMinScore: z.number().min(0).max(100).default(60),
       /** The agent buys only when the repo clearly belongs to the project (strong match). */
       buyRequireStrongMatch: z.boolean().default(true),
       /** The agent buys only when the GitHub owner account is at least this many days old. */
-      buyMinAccountAgeDays: z.number().min(0).default(30),
+      buyMinAccountAgeDays: z.number().min(0).default(14),
       /**
        * Late confirmation (owner decision 2026-12-08, "strict + late confirmation"):
        * a pass whose builder check is ok but not confirmed by the project (neither

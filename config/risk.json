@@ -56,9 +56,9 @@
     "devSellRemovePct": 90,
     "mcapDropFlagPct": 80,
     "mcapDropRemovePct": 95,
-    "buyMinScore": 70,
+    "buyMinScore": 60,
     "buyRequireStrongMatch": true,
-    "buyMinAccountAgeDays": 30,
+    "buyMinAccountAgeDays": 14,
     "confirmWindowHours": 6,
     "confirmEveryMin": 10
   },
