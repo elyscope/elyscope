@@ -863,6 +863,26 @@ describe('public API /api/v1', () => {
   });
 });
 
+describe('the score badge and page', () => {
+  it('/badge/{address}.svg is an SVG any site may embed; a token we cannot read gets a grey badge', async () => {
+    const r = await call(srv.port, `/badge/0x${'9e'.repeat(20)}.svg`);
+    expect(r.status).toBe(200);
+    expect(r.headers['content-type']).toBe('image/svg+xml; charset=utf-8');
+    expect(r.headers['cross-origin-resource-policy']).toBe('cross-origin');
+    expect(r.body.startsWith('<svg')).toBe(true);
+    expect(r.body).toMatch(/not enough data|n\/a/);
+    expect((await call(srv.port, '/badge/0x123.svg', { headers: { accept: 'text/html' } })).status).toBe(404);
+  });
+
+  it('/token and /token/{address} serve the score page', async () => {
+    for (const p of ['/token', `/token/${T.good}`]) {
+      const r = await call(srv.port, p);
+      expect(r.status, p).toBe(200);
+      expect(r.body).toContain('<script src="/token.js" defer></script>');
+    }
+  });
+});
+
 describe('pages and static files', () => {
   it('serves /, /terminal, /builders and /signals with a strict CSP and no secret', async () => {
     for (const path of ['/', '/terminal', '/terminal/', '/builders', '/builders/', '/signals', '/docs', '/docs/', '/docs/how-it-works', '/docs/tokenomics', '/docs/agent-wallet', '/tokenomics', '/roadmap', '/wallet', '/wallet/']) {
@@ -955,7 +975,7 @@ describe('pages and static files', () => {
     for (const path of Object.keys(current)) {
       const body = (await call(srv.port, path)).body;
       const nav = /<nav class="nav"[^>]*>([\s\S]*?)<\/nav>/.exec(body)?.[1] ?? '';
-      expect([...nav.matchAll(/href="([^"]+)"/g)].map((m) => m[1]), path).toEqual(['/', '/terminal', '/builders', '/docs']);
+      expect([...nav.matchAll(/href="([^"]+)"/g)].map((m) => m[1]), path).toEqual(['/', '/terminal', '/builders', '/token', '/docs']);
       expect(nav.match(/aria-current="page"/g), path).toHaveLength(1);
       expect(nav, path).toContain(`<a href="${current[path]}" aria-current="page">`);
       const icons = /<p class="icons">([\s\S]*?)<\/p>/.exec(body)?.[1] ?? '';

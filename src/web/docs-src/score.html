@@ -1,0 +1,40 @@
+<!-- {"title": "Elyscope Score", "description": "One trust score from 0 to 100 for any token on Elysium: how it is made, and how to show the badge on your site."} -->
+<p>The Elyscope Score is one number from 0 to 100 for any token on Elysium. It is built from what we can read and check: the contract, the holders, the liquidity, locks and burns, and the builder behind the project. Every part shows its points and the reasons, so you can check the number yourself. Check any token at <a href="/token">elyscope.fun/token</a>.</p>
+
+<h2 id="the-parts">The parts</h2>
+<table>
+  <thead><tr><th>Part</th><th>What counts</th><th>Points</th></tr></thead>
+  <tbody>
+    <tr><td>Contract</td><td>Source code verified on the Elysium explorer, or the standard token contract of the Montra launch factory (10). No owner, or the owner renounced (5).</td><td>15</td></tr>
+    <tr><td>Holders</td><td>How much the 10 biggest wallets hold, pools and contracts left out: 20% or less is full points, 60% or more is none (15). How many holders, up to 1,000 (10).</td><td>25</td></tr>
+    <tr><td>Liquidity</td><td>Liquidity in USD, up to $100K (10). Liquidity against the market cap, up to 15% (10).</td><td>20</td></tr>
+    <tr><td>Locks and burns</td><td>How much of the liquidity is locked or burned, up to 90%; a lock that ends within 30 days counts half (15). How much of the supply is burned or locked, up to 30% (5).</td><td>20</td></tr>
+    <tr><td>Builder</td><td>Our <a href="/docs/builder-check">builder check</a> on GitHub, for the tokens Elyscope scanned.</td><td>20</td></tr>
+  </tbody>
+</table>
+
+<h2 id="grades">Grades</h2>
+<ul>
+  <li><strong>Strong:</strong> 75 or more</li>
+  <li><strong>Fair:</strong> 55 to 74</li>
+  <li><strong>Caution:</strong> 35 to 54</li>
+  <li><strong>High risk:</strong> under 35</li>
+</ul>
+
+<h2 id="unknown">What we cannot read</h2>
+<p>The score counts only the parts we could read, scaled to 100: a part we could not read neither helps nor hurts. The coverage next to the number says how much was read. With less than half of the checks read, there is no score: "not enough data", never a low number that only means "unknown".</p>
+
+<h2 id="caps">Caps</h2>
+<ul>
+  <li>A builder red flag, a removal from the <a href="/docs/builders-list">Builders List</a> or a token our on-chain checks refused: the score is at most 20.</li>
+  <li>One wallet (not a pool or contract) holding more than half of the supply: the score is at most 30.</li>
+</ul>
+
+<h2 id="badge">Show the badge</h2>
+<p>Launchpads, explorers, wallets and projects can show the score with a plain image. It updates by itself (kept 10 minutes) and links to the full breakdown.</p>
+<pre><code>&lt;a href="https://elyscope.fun/token/0xYOUR_TOKEN"&gt;
+  &lt;img src="https://elyscope.fun/badge/0xYOUR_TOKEN.svg" alt="Elyscope Score"&gt;
+&lt;/a&gt;</code></pre>
+<p>Apps can read the full score as data from the <a href="/docs/api">public API</a>: <code>/api/v1/elysium/score/{address}</code>.</p>
+
+<div class="hint info"><p class="hint-title">Public testing</p><p>The score is a summary of public data, not a promise that a token is safe. A high score can still fall. Not financial advice.</p></div>

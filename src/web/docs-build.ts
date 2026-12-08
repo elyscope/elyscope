@@ -134,6 +134,7 @@ ${scripts}
     <a href="/">Home</a>
     <a href="/terminal">Terminal</a>
     <a href="/builders">Builders</a>
+    <a href="/token">Score</a>
     <a class="social" href="https://t.me/Elyscopebot" target="_blank" rel="noopener noreferrer" aria-label="Telegram bot" title="Telegram bot">${ICON_TG}</a>
     <a class="social" href="${X_URL}" target="_blank" rel="noopener noreferrer" aria-label="X (@elyscope_ai)" title="@elyscope_ai on X">${ICON_X}</a>
     <a class="social" href="${REPO}" target="_blank" rel="noopener noreferrer" aria-label="GitHub" title="Source on GitHub">${ICON_GH}</a>

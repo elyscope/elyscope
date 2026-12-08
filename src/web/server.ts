@@ -47,6 +47,7 @@ import { topWalletsJson } from './copy-data.js';
 import { perpsJson } from '../perps/web.js';
 import { LiveMarket, setLiveMarket } from './live-market.js';
 import { ApiError, apiV1Request, isApiV1Path } from '../api/v1.js';
+import { BADGE_PATH, badgeFor } from '../api/badge.js';
 import { startElysiumData } from '../api/elysium.js';
 
 const log = logger('web');
@@ -111,6 +112,9 @@ const STATIC_ROUTES: Record<string, string> = {
   '/wallet': 'docs/agent-wallet.html',
   '/wallet/': 'docs/agent-wallet.html',
   '/api': 'docs/api.html',
+  '/token': 'token.html',
+  '/token.js': 'token.js',
+  '/score': 'docs/score.html',
   '/wallet.js': 'wallet.js',
   '/docs.js': 'docs.js',
   '/docs.css': 'docs.css',
@@ -484,7 +488,15 @@ export function createWebServer(opts: WebOptions = {}): WebServer {
       return send(req, res, 200, headers, entry.body);
     }
 
-    const f = files.get(path);
+    // The score badge: an image any site may embed (so cross-origin), kept 10 minutes.
+    const bm = BADGE_PATH.exec(path);
+    if (bm) {
+      const svg = await badgeFor(bm[1]!);
+      return send(req, res, 200, { 'content-type': 'image/svg+xml; charset=utf-8', 'cache-control': 'public, max-age=600', 'cross-origin-resource-policy': 'cross-origin', 'access-control-allow-origin': '*' }, svg);
+    }
+
+    // One token's score page: /token/0x... is the same page for every address (it reads the address from the URL).
+    const f = files.get(/^\/token\/0x[0-9a-fA-F]{40}\/?$/.test(path) ? '/token' : path);
     if (!f) {
       // Browsers get a friendly page; .json paths and JSON clients keep the JSON error.
       if (notFoundPage && !path.endsWith('.json') && !prefersJson(req)) {

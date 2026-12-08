@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Elyscope Score | Elyscope Docs</title>
+<meta name="description" content="One trust score from 0 to 100 for any token on Elysium: how it is made, and how to show the badge on your site.">
+<meta name="theme-color" content="#050a14">
+<meta name="color-scheme" content="dark">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<link rel="stylesheet" href="/app.css">
+<link rel="stylesheet" href="/docs.css">
+<script src="/docs/search.js" defer></script>
+<script src="/docs.js" defer></script>
+</head>
+<body class="gb">
+<a class="gb-skip" href="#content">Skip to content</a>
+<header class="gb-top">
+  <button class="gb-icon-btn gb-menu" id="gb-menu" type="button" aria-controls="gb-side" aria-expanded="false" aria-label="Open the docs menu"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <a class="gb-brand" href="/docs" aria-label="Elyscope Docs home"><img src="/logo.png" alt="" width="360" height="236"><span class="gb-brand-word">Elyscope</span><span class="gb-brand-docs">Docs</span></a>
+  <button class="gb-search-btn" id="gb-search-open" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><span>Search docs</span><kbd>/</kbd></button>
+  <nav class="gb-links" aria-label="Elyscope">
+    <a href="/">Home</a>
+    <a href="/terminal">Terminal</a>
+    <a href="/builders">Builders</a>
+    <a href="/token">Score</a>
+    <a class="social" href="https://t.me/Elyscopebot" target="_blank" rel="noopener noreferrer" aria-label="Telegram bot" title="Telegram bot"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M21.94 4.33 18.9 19.1c-.23 1.03-.84 1.29-1.7.8l-4.7-3.46-2.27 2.18c-.25.25-.46.46-.94.46l.34-4.8 8.73-7.89c.38-.34-.08-.53-.59-.19L7.0 13.0 2.36 11.55c-1.01-.32-1.03-1.01.21-1.5L20.6 3.1c.84-.31 1.57.19 1.34 1.23z"/></svg></a>
+    <a class="social" href="https://x.com/elyscope_ai" target="_blank" rel="noopener noreferrer" aria-label="X (@elyscope_ai)" title="@elyscope_ai on X"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg></a>
+    <a class="social" href="https://github.com/elyscope/elyscope" target="_blank" rel="noopener noreferrer" aria-label="GitHub" title="Source on GitHub"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.37-3.87-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.03 1.76 2.69 1.25 3.35.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.18-3.09-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.62 1.58.23 2.75.11 3.04.74.81 1.18 1.83 1.18 3.09 0 4.42-2.69 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg></a>
+  </nav>
+</header>
+<div class="gb-scrim" id="gb-scrim" hidden></div>
+<div class="gb-shell">
+<aside class="gb-side" id="gb-side" aria-label="Docs pages">
+<nav class="gb-side-nav" aria-label="Docs">
+<p class="gb-group">Getting started</p>
+<ul>
+<li><a href="/docs">Introduction</a></li>
+<li><a href="/docs/how-it-works">How it works</a></li>
+<li><a href="/docs/terminal">The terminal</a></li>
+</ul>
+<p class="gb-group">The pipeline</p>
+<ul>
+<li><a href="/docs/launch-scanner">Launch scanner</a></li>
+<li><a href="/docs/onchain-checks">On-chain checks</a></li>
+<li><a href="/docs/builder-check">Builder check</a></li>
+<li><a href="/docs/builders-list">Builders List</a></li>
+<li><a href="/docs/signals">Signals and Telegram bot</a></li>
+<li><a href="/docs/perps-signals">Hyperliquid perps signals</a></li>
+</ul>
+<p class="gb-group">The agent</p>
+<ul>
+<li><a href="/docs/buy-rules">Buy rules</a></li>
+<li><a href="/docs/exit-rules">Exit rules</a></li>
+<li><a href="/docs/agent-wallet">Agent wallet</a></li>
+<li><a href="/docs/safety">Safety</a></li>
+</ul>
+<p class="gb-group">$ESCOPE</p>
+<ul>
+<li><a href="/docs/tokenomics">Tokenomics</a></li>
+<li><a href="/docs/weekly-settlement">Weekly settlement</a></li>
+<li><a href="/docs/roadmap">Roadmap</a></li>
+</ul>
+<p class="gb-group">Resources</p>
+<ul>
+<li><a href="/docs/score" aria-current="page">Elyscope Score</a></li>
+<li><a href="/docs/api">Public API</a></li>
+<li><a href="/docs/verify">Verify everything</a></li>
+<li><a href="/docs/faq">FAQ</a></li>
+<li><a href="/docs/disclaimer">Disclaimer</a></li>
+</ul>
+</nav>
+<div class="gb-side-foot">
+<a href="/terminal">Live terminal</a>
+<a class="social" href="https://t.me/Elyscopebot" target="_blank" rel="noopener noreferrer"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M21.94 4.33 18.9 19.1c-.23 1.03-.84 1.29-1.7.8l-4.7-3.46-2.27 2.18c-.25.25-.46.46-.94.46l.34-4.8 8.73-7.89c.38-.34-.08-.53-.59-.19L7.0 13.0 2.36 11.55c-1.01-.32-1.03-1.01.21-1.5L20.6 3.1c.84-.31 1.57.19 1.34 1.23z"/></svg><span>Telegram bot</span></a>
+<a class="social" href="https://x.com/elyscope_ai" target="_blank" rel="noopener noreferrer"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg><span>@elyscope_ai</span></a>
+<a class="social" href="https://github.com/elyscope/elyscope" target="_blank" rel="noopener noreferrer"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.37-3.87-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.03 1.76 2.69 1.25 3.35.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.18-3.09-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.62 1.58.23 2.75.11 3.04.74.81 1.18 1.83 1.18 3.09 0 4.42-2.69 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg><span>GitHub</span></a>
+</div>
+</aside>
+<main class="gb-main" id="content">
+<article class="gb-article">
+<p class="gb-crumb">Resources</p>
+<h1>Elyscope Score</h1>
+<p class="gb-lead">One trust score from 0 to 100 for any token on Elysium: how it is made, and how to show the badge on your site.</p>
+<div class="gb-body">
+<p>The Elyscope Score is one number from 0 to 100 for any token on Elysium. It is built from what we can read and check: the contract, the holders, the liquidity, locks and burns, and the builder behind the project. Every part shows its points and the reasons, so you can check the number yourself. Check any token at <a href="/token">elyscope.fun/token</a>.</p>
+
+<h2 id="the-parts">The parts<a class="gb-anchor" href="#the-parts" aria-label="Link to this section">#</a></h2>
+<table>
+  <thead><tr><th>Part</th><th>What counts</th><th>Points</th></tr></thead>
+  <tbody>
+    <tr><td>Contract</td><td>Source code verified on the Elysium explorer, or the standard token contract of the Montra launch factory (10). No owner, or the owner renounced (5).</td><td>15</td></tr>
+    <tr><td>Holders</td><td>How much the 10 biggest wallets hold, pools and contracts left out: 20% or less is full points, 60% or more is none (15). How many holders, up to 1,000 (10).</td><td>25</td></tr>
+    <tr><td>Liquidity</td><td>Liquidity in USD, up to $100K (10). Liquidity against the market cap, up to 15% (10).</td><td>20</td></tr>
+    <tr><td>Locks and burns</td><td>How much of the liquidity is locked or burned, up to 90%; a lock that ends within 30 days counts half (15). How much of the supply is burned or locked, up to 30% (5).</td><td>20</td></tr>
+    <tr><td>Builder</td><td>Our <a href="/docs/builder-check">builder check</a> on GitHub, for the tokens Elyscope scanned.</td><td>20</td></tr>
+  </tbody>
+</table>
+
+<h2 id="grades">Grades<a class="gb-anchor" href="#grades" aria-label="Link to this section">#</a></h2>
+<ul>
+  <li><strong>Strong:</strong> 75 or more</li>
+  <li><strong>Fair:</strong> 55 to 74</li>
+  <li><strong>Caution:</strong> 35 to 54</li>
+  <li><strong>High risk:</strong> under 35</li>
+</ul>
+
+<h2 id="unknown">What we cannot read<a class="gb-anchor" href="#unknown" aria-label="Link to this section">#</a></h2>
+<p>The score counts only the parts we could read, scaled to 100: a part we could not read neither helps nor hurts. The coverage next to the number says how much was read. With less than half of the checks read, there is no score: "not enough data", never a low number that only means "unknown".</p>
+
+<h2 id="caps">Caps<a class="gb-anchor" href="#caps" aria-label="Link to this section">#</a></h2>
+<ul>
+  <li>A builder red flag, a removal from the <a href="/docs/builders-list">Builders List</a> or a token our on-chain checks refused: the score is at most 20.</li>
+  <li>One wallet (not a pool or contract) holding more than half of the supply: the score is at most 30.</li>
+</ul>
+
+<h2 id="badge">Show the badge<a class="gb-anchor" href="#badge" aria-label="Link to this section">#</a></h2>
+<p>Launchpads, explorers, wallets and projects can show the score with a plain image. It updates by itself (kept 10 minutes) and links to the full breakdown.</p>
+<pre><code>&lt;a href="https://elyscope.fun/token/0xYOUR_TOKEN"&gt;
+  &lt;img src="https://elyscope.fun/badge/0xYOUR_TOKEN.svg" alt="Elyscope Score"&gt;
+&lt;/a&gt;</code></pre>
+<p>Apps can read the full score as data from the <a href="/docs/api">public API</a>: <code>/api/v1/elysium/score/{address}</code>.</p>
+
+<div class="hint info"><p class="hint-title">Public testing</p><p>The score is a summary of public data, not a promise that a token is safe. A high score can still fall. Not financial advice.</p></div>
+</div>
+<nav class="gb-pager" aria-label="Previous and next page"><a class="gb-page prev" href="/docs/roadmap"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg><span><small>Previous</small>Roadmap</span></a><a class="gb-page next" href="/docs/api"><span><small>Next</small>Public API</span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9.5 5.5L16 12l-6.5 6.5"/></svg></a></nav>
+<footer class="gb-foot">
+<a href="https://github.com/elyscope/elyscope/blob/main/src/web/docs-src/score.html" target="_blank" rel="noopener noreferrer">Edit this page on GitHub</a>
+<span>Public testing. Not financial advice.</span>
+</footer>
+</article>
+<aside class="gb-toc" aria-label="On this page">
+<p class="gb-toc-title">On this page</p>
+<ul>
+<li class="l2"><a href="#the-parts">The parts</a></li>
+<li class="l2"><a href="#grades">Grades</a></li>
+<li class="l2"><a href="#unknown">What we cannot read</a></li>
+<li class="l2"><a href="#caps">Caps</a></li>
+<li class="l2"><a href="#badge">Show the badge</a></li>
+</ul>
+</aside>
+</main>
+</div>
+<div class="gb-search" id="gb-search" role="dialog" aria-modal="true" aria-label="Search the docs" hidden>
+  <div class="gb-search-box">
+    <div class="gb-search-field"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input id="gb-search-input" type="search" placeholder="Search the docs" autocomplete="off" spellcheck="false" aria-controls="gb-search-results"><kbd>Esc</kbd></div>
+    <ul class="gb-search-results" id="gb-search-results" role="listbox" aria-label="Results"></ul>
+  </div>
+</div>
+</body>
+</html>

@@ -38,6 +38,7 @@ import {
 import { elysiumSnapshot, type ElysiumPart } from './elysium.js';
 import { WALLET_RE, WalletBusyError, walletJson, walletTxJson } from './wallets.js';
 import { tokenJson, tokenTradesJson } from './tokens.js';
+import { scoreJson } from './score.js';
 import { launchFeedJson, launchpadsJson, parseCursor } from './launches.js';
 import { LAUNCHPAD_IDS } from '../launchpads/registry.js';
 
@@ -101,6 +102,10 @@ export const ENDPOINTS: Endpoint[] = [
     path: '/api/v1/elysium/wallets/{address}/transactions',
     about: "A wallet's latest transactions and token transfers, newest first.",
     params: { limit: '1 to 100 (default 25)', page: '1 to 50 (default 1)' },
+  },
+  {
+    path: '/api/v1/elysium/score/{address}',
+    about: 'The Elyscope Score of any Elysium token: 0 to 100, a grade, and every part with its points and reasons (contract, holders, liquidity, locks and burns, builder). Badge: /badge/{address}.svg',
   },
   {
     path: '/api/v1/elysium/tokens/{address}',
@@ -167,6 +172,7 @@ async function walletLookup<T>(read: () => Promise<T>): Promise<T> {
     throw e;
   }
 }
+const SCORE_PATH = /^\/api\/v1\/elysium\/score\/(0x[0-9a-fA-F]{40})\/?$/;
 const ELYSIUM_TOKEN_PATH = /^\/api\/v1\/elysium\/tokens\/(0x[0-9a-fA-F]{40})(\/trades)?\/?$/;
 
 /** True for any path under /api/v1 (known or not: unknown ones answer a JSON 404). */
@@ -206,6 +212,12 @@ export function apiV1Request(rawPath: string, p: URLSearchParams): ApiRequest {
   }
 
   // Any ERC-20 on Elysium, read on demand (src/api/tokens.ts caches and limits the reads).
+  const sm = SCORE_PATH.exec(rawPath);
+  if (sm) {
+    const token = sm[1]!.toLowerCase();
+    return wrap(`${API_PREFIX}/elysium/score/${token}`, () => scoreJson(token));
+  }
+
   const em = ELYSIUM_TOKEN_PATH.exec(rawPath);
   if (em) {
     const token = em[1]!.toLowerCase();
