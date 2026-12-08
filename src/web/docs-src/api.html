@@ -1,5 +1,5 @@
 <!-- {"title": "Public API", "description": "Free, read-only JSON data on Elysium launches, builders, the agent and Elysium DeFi. No key needed."} -->
-<p>Everything Elyscope sees is free to read as JSON: every Montra launch with its checks, the Builders List, the agent's trades, $ESCOPE burns, Hyperliquid perps scores, and Elysium DeFi data (DEX pools, lending markets, staking, protocols). No key, no sign up.</p>
+<p>Everything Elyscope sees is free to read as JSON: every Montra launch with its checks, the Builders List, the agent's trades, $ESCOPE burns, Hyperliquid perps scores, and Elysium DeFi data (DEX pools, lending markets, staking, protocols), and one feed of every new token across the Elysium launchpads. No key, no sign up.</p>
 
 <h2 id="basics">Basics</h2>
 <ul>
@@ -58,5 +58,17 @@
   </tbody>
 </table>
 <pre><code>curl "https://elyscope.fun/api/v1/elysium/pools?sort=volume&amp;limit=20"</code></pre>
+
+<h2 id="launchpads">Every Elysium launchpad in one feed</h2>
+<p>New tokens from Montra, Ascend, Volta, Boxa, ElysPump, Kleos and PerpMe, read straight from their contracts. We only list a launchpad once its contracts are confirmed on chain, from its own site or a verified explorer source.</p>
+<table>
+  <thead><tr><th>Endpoint</th><th>What you get</th></tr></thead>
+  <tbody>
+    <tr><td><code>/elysium/launches</code></td><td>Every launch, newest first: launchpad, token, name, symbol, creator, time, block, transaction, pool id, and links (explorer, the launchpad's token page when it has one, GeckoTerminal). If Elyscope scanned the token, <code>scan</code> has its on-chain status and score and a link to the full result; otherwise it is <code>null</code>. <code>launchpad</code>: <code>all</code> (default) or one id from <code>/elysium/launchpads</code>. <code>limit</code>: up to 100. For the next page, pass the <code>nextBefore</code> of the page you have as <code>before</code>.</td></tr>
+    <tr><td><code>/elysium/launchpads</code></td><td>Each launchpad with its contracts, how far we have read the chain, and its launches in the last hour, day and week plus the total. <code>backfillDone: false</code> means we are still reading its history, so the counts are not complete yet.</td></tr>
+  </tbody>
+</table>
+<p>Montra launches come from our scanner, which also scores them. Names and launch times of the other launchpads fill in a few minutes after a launch; until then they are <code>null</code>.</p>
+<pre><code>curl "https://elyscope.fun/api/v1/elysium/launches?launchpad=volta&amp;limit=20"</code></pre>
 
 <div class="hint info"><p class="hint-title">Public testing</p><p>The API is new and free. Fields may be added; existing fields keep their meaning within v1. Nothing here is financial advice.</p></div>
