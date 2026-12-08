@@ -12,10 +12,7 @@ Site: [elyscope.fun](https://elyscope.fun)
 
 ## Tokenomics
 
-**2% fee on every swap.** Montra keeps 0.4% as its protocol fee. The creator share (1.6%, or 1.3% once the pool passes Montra's LP line) goes to a permanent on-chain FeeSplitter:
-
-- **50% Buyback & Burn:** buys back $ESCOPE and burns it permanently
-- **50% Agent Pot:** trading capital for the Elyscope agent
+**2% fee on every swap.** Montra keeps 0.4% as its protocol fee. The creator share (1.6%, or 1.3% once the pool passes Montra's LP line) funds the Elyscope trading agent and the development of Elyscope.
 
 **Agent weekly profit**, counted only above the previous high, so a loss has to be won back first. The week settles even with open or parked positions: they count at 0 (unrealized gains never count), and their sale proceeds count once, when they come in:
 
@@ -23,7 +20,7 @@ Site: [elyscope.fun](https://elyscope.fun)
 - **30% Agent Wallet:** stays in the agent so it trades bigger
 - **10% Running Costs:** servers, APIs and data
 
-The loop: more volume brings more fees, more burns and a bigger agent. That means more profit and even more burns.
+The loop: more volume brings more fees and a bigger agent. That means more profit, and more profit means more burns.
 
 **Transparency:** the agent wallet, every trade and every burn are public on-chain, with a weekly recap on X.
 
