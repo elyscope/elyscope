@@ -117,3 +117,21 @@ describe('reason keys', () => {
     expect(stableReason('max open positions')).not.toBe(stableReason('max trades per day'));
   });
 });
+
+describe('realBuilderGate with an owner approval', () => {
+  it('lifts score, repo match and account age, never the LARP, list flag or fork rule', async () => {
+    const { realBuilderGate } = await import('../../src/agent/gate.js');
+    const rules = { buyMinScore: 70, buyRequireStrongMatch: true, buyMinAccountAgeDays: 30 };
+    const facts = JSON.stringify({ evidence: { strongMatch: false, ownerCreatedAt: new Date().toISOString() } });
+    const base = { verdict: 'ok', score: 62, facts, list: null };
+    expect(realBuilderGate(base, rules, Math.floor(Date.now() / 1000)).ok).toBe(false);
+    const ok = realBuilderGate({ ...base, ownerAllowed: true }, rules, Math.floor(Date.now() / 1000));
+    expect(ok).toMatchObject({ ok: true });
+    expect(ok.reason).toMatch(/approved by the owner/);
+    expect(realBuilderGate({ ...base, ownerAllowed: true, list: { status: 'flagged', reason: null } }, rules, 0).ok).toBe(false);
+    const larp = JSON.stringify({ evidence: { larp: 'LARP: copied repo' } });
+    expect(realBuilderGate({ ...base, facts: larp, ownerAllowed: true }, rules, 0).ok).toBe(false);
+    const fork = JSON.stringify({ evidence: { forkOk: false } });
+    expect(realBuilderGate({ ...base, facts: fork, ownerAllowed: true }, rules, 0).ok).toBe(false);
+  });
+});

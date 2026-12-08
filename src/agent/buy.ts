@@ -36,6 +36,7 @@ import { gasFeeWei, gasHeadroomWei, tokensReceived } from './fills.js';
 import { listStatus } from '../builder/list.js';
 import { storedRepoLines } from '../posting/builders-update.js';
 import { buildersConfig } from '../risk.js';
+import { ownerAllowed } from './allow.js';
 import { builderGate, realBuilderGate } from './gate.js';
 import { insertTrade, recordBuy, TOKENS_UNKNOWN, type Action, type SignalMeta, type Stage, type Step } from './journal.js';
 import { AGENT_PARAMS } from './params.js';
@@ -251,7 +252,7 @@ export async function evaluateSignal(sig: SignalRow, ctx: TickContext, opts: { c
   }
   // (c2) the real-builder gate: a verified real builder only, never a flagged or removed one.
   const real = realBuilderGate(
-    { verdict: sig.builder_verdict, score: sig.builder_score, facts: sig.builder_facts ?? null, list: listStatus(token) },
+    { verdict: sig.builder_verdict, score: sig.builder_score, facts: sig.builder_facts ?? null, list: listStatus(token), ownerAllowed: ownerAllowed(token, ctx.now) },
     buildersConfig(risk),
     ctx.now,
   );

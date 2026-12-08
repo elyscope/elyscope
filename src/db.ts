@@ -46,6 +46,16 @@ create table if not exists launches (
 );
 create index if not exists launches_block on launches(block_number);
 
+-- owner buy approvals (src/agent/allow.ts): /allow <token> in Telegram lets the agent buy one
+-- token whose builder score, repo match or account age is under the rules. Expires; never
+-- lifts the red flag, LARP, Builders List flag, on-chain checks or any risk limit.
+create table if not exists owner_allows (
+  token text primary key,
+  allowed_at integer not null,
+  expires_at integer not null,
+  allowed_by text not null
+);
+
 -- token launches on the other Elysium launchpads (src/launchpads, written by the jobs service).
 -- Montra launches stay in launches; the public feed merges both.
 create table if not exists pad_launches (

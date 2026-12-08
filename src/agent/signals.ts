@@ -46,13 +46,14 @@ export function candidateSignals(nowSec: number, dryRun: boolean, maxAgeSec: num
       // the ~330 junk launches an hour fill all the slots and starve the rare pass
       // (seen live: the only pass of a 4 h window was never evaluated).
       `select ${COLUMNS} from signals s
-       where max(coalesce(s.first_pass_at, s.scanned_at), coalesce(s.first_verdict_at, 0), coalesce(s.confirmed_at, 0)) >= ?
+       where max(coalesce(s.first_pass_at, s.scanned_at), coalesce(s.first_verdict_at, 0), coalesce(s.confirmed_at, 0),
+                 coalesce((select a.allowed_at from owner_allows a where a.token = s.token and a.expires_at > ?), 0)) >= ?
          and s.onchain_status = 'pass'
          and not exists (select 1 from positions p where p.token = lower(s.token) and p.dry_run = ?)
        order by s.scanned_at desc
        limit ?`,
     )
-    .all(nowSec - maxAgeSec, dryRun ? 1 : 0, AGENT_PARAMS.maxCandidates) as SignalRow[];
+    .all(nowSec, nowSec - maxAgeSec, dryRun ? 1 : 0, AGENT_PARAMS.maxCandidates) as SignalRow[];
 }
 
 export function signalByToken(token: string): SignalRow | undefined {

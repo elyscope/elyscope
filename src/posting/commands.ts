@@ -31,6 +31,7 @@ import { liveAllowedNow } from '../sender.js';
 import { isKilled, isPaused, setPaused, tripKill } from '../state.js';
 import { lastScanAt } from '../web/data.js';
 import { perpsStatusLines } from '../perps/status.js';
+import { ALLOW_HOURS, setOwnerAllow } from '../agent/allow.js';
 import { setPerpsMuted, subscribe, unsubscribe, validChatId } from './subscribers.js';
 import { botConfigured, getMe, getUpdates, sendMessage, type TgUpdate, type TgUser } from './telegram.js';
 import { escapeHtml, fmtUnits } from './text.js';
@@ -163,6 +164,47 @@ function approve(args: string[]): CommandResult {
   };
 }
 
+interface AllowRow {
+  symbol: string | null;
+  onchain_status: string;
+  onchain_score: number | null;
+  builder_verdict: string | null;
+  builder_score: number | null;
+}
+
+/**
+ * /allow <token>: the owner lets the agent buy one token the builder rules turned down
+ * on score, repo match or account age (src/agent/allow.ts). Refused for the project
+ * token, a token never scanned, an on-chain non-pass, a red flag, or a Builders List
+ * flag. Everything else (on-chain re-check, 2x entry, call first, limits) still applies.
+ */
+function allow(args: string[]): CommandResult {
+  const raw = (args[0] ?? '').trim();
+  if (!/^0x[0-9a-fA-F]{40}$/.test(raw)) return { ok: false, reply: 'Usage: /allow &lt;token address&gt;' };
+  const token = raw.toLowerCase();
+  if (config.token && token === config.token.toLowerCase()) return { ok: false, reply: 'That is the project token: the agent never trades it.' };
+  const row = db()
+    .prepare('select symbol, onchain_status, onchain_score, builder_verdict, builder_score from signals where token = ?')
+    .get(token) as AllowRow | undefined;
+  if (!row) return { ok: false, reply: 'Never scanned: nothing to allow.' };
+  const name = row.symbol ? `$${escapeHtml(row.symbol)}` : token;
+  if (row.onchain_status !== 'pass') return { ok: false, reply: `${name} did not pass on chain (${escapeHtml(row.onchain_status)}): not allowed.` };
+  if (!row.builder_verdict) return { ok: false, reply: `${name}: the builder check is not stored yet. Try again in a minute.` };
+  if (row.builder_verdict === 'red_flag') return { ok: false, reply: `${name} has a builder red flag: never bought, not even with /allow.` };
+  const listed = db().prepare('select status from builders_list where token = ?').get(token) as { status: string } | undefined;
+  if (listed && (listed.status === 'flagged' || listed.status === 'removed')) return { ok: false, reply: `${name} is ${listed.status} on the Builders List: not allowed.` };
+  const t = now();
+  setOwnerAllow(token, t, `owner via telegram ${new Date(t * 1000).toISOString()}`);
+  log.warn('owner allowed a buy', { token, builderScore: row.builder_score });
+  return {
+    ok: true,
+    reply: [
+      `Allowed ${name} for ${ALLOW_HOURS} hours (builder ${escapeHtml(row.builder_verdict)}${row.builder_score !== null ? ` ${row.builder_score}` : ''}, on-chain ${row.onchain_score ?? '?'}).`,
+      'The agent checks it on its next loop: fresh on-chain re-check, the 2x entry rule, the call first, every limit. It does not buy if any of those says no.',
+    ].join('\n'),
+  };
+}
+
 export const WELCOME = [
   '<b>Welcome to Elyscope</b>',
   'Elyscope watches every new token launch on Montra (Elysium), checks it on-chain and looks for a real builder on GitHub.',
@@ -199,6 +241,7 @@ const HELP = [
   '/resume: undo /pause',
   '/kill: create the KILL file (only a human can remove it)',
   '/approve &lt;id&gt;: approve a pending settlement',
+  '/allow &lt;token&gt;: let the agent buy one token the builder score rules turned down (24 h)',
 ].join('\n');
 
 /** Runs one owner command. `ageSec` is how old the message is. */
@@ -229,6 +272,9 @@ export function runCommand(cmd: string, args: string[], ageSec: number): Command
     case 'approve':
       if (tooOld) return { ok: false, reply: 'That /approve is more than 10 minutes old, so it was ignored. Send it again.' };
       return approve(args);
+    case 'allow':
+      if (tooOld) return { ok: false, reply: 'That /allow is more than 10 minutes old, so it was ignored. Send it again.' };
+      return allow(args);
     case 'status':
       return { ok: true, reply: statusText() };
     default:

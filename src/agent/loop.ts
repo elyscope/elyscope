@@ -23,6 +23,7 @@ import { buildersConfig, loadRisk, type Risk } from '../risk.js';
 import { liveAllowedNow } from '../sender.js';
 import { isKilled, isPaused } from '../state.js';
 import { startOfDay } from '../time.js';
+import { ownerAllowed } from './allow.js';
 import { tripKillAndAlert } from './alerts.js';
 import { evaluateSignal } from './buy.js';
 import { ensurePaperCapital } from './capital.js';
@@ -83,6 +84,7 @@ function inputsKey(sig: SignalRow, risk: Risk, dryRun: boolean): string {
     JSON.stringify(buildersConfig(risk)),
     // A Builders List status change (flagged, removed, back to active) re-opens the decision.
     listStatus(sig.token)?.status ?? '',
+    ownerAllowed(sig.token, now()) ? 'allowed' : '',
   ].join('|');
 }
 

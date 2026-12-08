@@ -223,3 +223,26 @@ describe('long polling', () => {
     expect(polls.at(-1)!.offset).toBe(updates[1]!.update_id + 1);
   });
 });
+
+describe('/allow: the owner lets the agent buy one turned-down token', () => {
+  it('allows a pass, refuses a red flag, a refused token, a stranger and bad input', async () => {
+    const { insertAll, T } = await import('./fixtures.js');
+    const { ownerAllowed } = await import('../../src/agent/allow.js');
+    insertAll();
+    await handleUpdate(msg(`/allow ${T.good.toUpperCase().replace('0X', '0x')}`, OWNER), deps());
+    expect(replies.at(-1)).toMatch(/^Allowed/);
+    expect(ownerAllowed(T.good, now())).toBe(true);
+    expect(ownerAllowed(T.good, now() + 25 * 3600)).toBe(false);
+    await handleUpdate(msg(`/allow ${T.redFlag}`, OWNER), deps());
+    expect(replies.at(-1)).toMatch(/red flag/);
+    expect(ownerAllowed(T.redFlag, now())).toBe(false);
+    await handleUpdate(msg(`/allow ${T.refused}`, OWNER), deps());
+    expect(ownerAllowed(T.refused, now())).toBe(false);
+    await handleUpdate(msg('/allow nope', OWNER), deps());
+    expect(replies.at(-1)).toMatch(/Usage/);
+    await handleUpdate(msg(`/allow ${T.lowScore}`, STRANGER), deps());
+    expect(ownerAllowed(T.lowScore, now())).toBe(false);
+    await handleUpdate(msg(`/allow ${T.lowScore}`, OWNER, { age: 700 }), deps());
+    expect(ownerAllowed(T.lowScore, now())).toBe(false);
+  });
+});

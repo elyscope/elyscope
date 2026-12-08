@@ -77,6 +77,8 @@ export interface RealBuilderInput {
   facts: string | null;
   /** The Builders List status, null when the token is not listed. */
   list: { status: string; reason: string | null } | null;
+  /** An unexpired owner approval (/allow, src/agent/allow.ts): lifts the score, repo match and account age checks only. */
+  ownerAllowed?: boolean;
 }
 
 export interface RealBuilderRules {
@@ -135,6 +137,10 @@ export function realBuilderGate(i: RealBuilderInput, rules: RealBuilderRules, no
   // A LARP is never bought (it is a red flag too; said here in its own words).
   if (ev0 && typeof ev0.larp === 'string' && ev0.larp) return no(ev0.larp);
   const parts: string[] = [];
+  if (i.ownerAllowed) {
+    if (ev0 && ev0.forkOk === false) return no('a fork without real own work');
+    return { ok: true, reason: `approved by the owner (/allow)${i.score !== null && Number.isFinite(i.score) ? `: builder score ${i.score}` : ''}` };
+  }
   if (rules.buyMinScore > 0) {
     if (i.score === null || !Number.isFinite(i.score)) return no('no verified builder score');
     if (i.score < rules.buyMinScore) return no(`builder score ${i.score} is under ${rules.buyMinScore}`);

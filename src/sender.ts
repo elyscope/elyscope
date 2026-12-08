@@ -83,6 +83,7 @@ import { feeSplitterAbi, launchFactoryAbi, launchRouterAbi, launchTokenAbi } fro
 import { MONTRA } from './montra/addresses.js';
 import { decodeSwap, isKnownHook, montraAddresses, NATIVE, quoteExactIn, type SwapArgs } from './montra/core.js';
 import { hypeUsd, insaneHypeUsd, type UsdPrice } from './price.js';
+import { ownerAllowed } from './agent/allow.js';
 import { realBuilderGate } from './agent/gate.js';
 import { buildersConfig, loadRisk, type Risk } from './risk.js';
 import { isKilled, isPaused, tripKill } from './state.js';
@@ -494,7 +495,7 @@ async function checkTradeBuy(swap: SwapArgs, value: bigint, risk: Risk, dryRun: 
     | { status: string; reason: string | null }
     | undefined;
   const real = realBuilderGate(
-    { verdict: sig.builder_verdict, score: sig.builder_score, facts: sig.builder_facts, list: listed ?? null },
+    { verdict: sig.builder_verdict, score: sig.builder_score, facts: sig.builder_facts, list: listed ?? null, ownerAllowed: ownerAllowed(token, now()) },
     buildersConfig(risk),
     now(),
   );
