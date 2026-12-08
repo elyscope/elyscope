@@ -11,6 +11,9 @@
  *   builders    every tick: re-checks up to 2 due Builders List entries (each one every
  *               risk.builders.recheckHours) and posts pending status changes
  *               (src/builder/recheck.ts); read-only, no key used
+ *   launchpads  every tick: one bounded pass (about 12 s at most) of the launchpad
+ *               indexer (src/launchpads/indexer.ts): new token launches on the other
+ *               Elysium launchpads into pad_launches; read-only, no key used
  *
  * Every 30 s it compares each job's latest slot with the one it last handled
  * (kv jobs:last:<name>). On the very first start nothing runs: each job waits
@@ -25,6 +28,7 @@ import { errMsg, logger } from '../log.js';
 import { loadRisk, type Risk } from '../risk.js';
 import { isKilled } from '../state.js';
 import { runBuildersRecheck } from '../builder/recheck.js';
+import { runLaunchpadIndexer } from '../launchpads/indexer.js';
 import { runBuyback } from './buyback.js';
 import { runFees } from './fees.js';
 import { alertJobError, runMonitor } from './monitor.js';
@@ -61,6 +65,8 @@ export interface RunnerDeps {
   resume(): Promise<unknown>;
   /** The Builders List re-checks (optional: tests may leave it out). */
   builders?(): Promise<unknown>;
+  /** The launchpad indexer pass (optional: tests may leave it out). */
+  launchpads?(): Promise<unknown>;
 }
 
 interface FailState {
@@ -219,6 +225,7 @@ export function createRunner(jobs: ScheduledJob[], deps: RunnerDeps): { tick(): 
     await guard('settlement-resume', deps.resume);
     if (ticks % 2 === 1) await guard('monitor', deps.runMonitor);
     if (deps.builders) await guard('builders', deps.builders);
+    if (deps.launchpads) await guard('launchpads', deps.launchpads);
   }
 
   return { tick };
@@ -233,6 +240,7 @@ export function startJobsService(): void {
     runMonitor: () => runMonitor(),
     resume: () => resumeApprovedSettlements(),
     builders: () => runBuildersRecheck(),
+    launchpads: () => runLaunchpadIndexer(),
   });
   let stopping = false;
   let current: Promise<void> | null = null;

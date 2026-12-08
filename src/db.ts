@@ -46,6 +46,30 @@ create table if not exists launches (
 );
 create index if not exists launches_block on launches(block_number);
 
+-- token launches on the other Elysium launchpads (src/launchpads, written by the jobs service).
+-- Montra launches stay in launches; the public feed merges both.
+create table if not exists pad_launches (
+  token text primary key,
+  launchpad text not null,               -- id in src/launchpads/registry.ts
+  source text not null,                  -- the contract version that emitted the launch event
+  contract text not null,
+  creator text,
+  pool_id text,                          -- Uniswap v4 pool id when the event carries it
+  name text,
+  symbol text,
+  meta_tries integer not null default 0, -- name/symbol reads tried (given up after 3)
+  block_number integer not null,
+  tx_hash text not null,
+  log_index integer not null,
+  launched_at integer,                   -- block time; null until known
+  graduated_at integer,                  -- bonding-curve launchpads: when it moved to a DEX (null: not known)
+  dex_pool text,
+  first_seen_at integer not null
+);
+create index if not exists pad_launches_block on pad_launches(block_number, log_index);
+create index if not exists pad_launches_pad on pad_launches(launchpad, block_number);
+create index if not exists pad_launches_time on pad_launches(launchpad, launched_at);
+
 -- latest scan result per token: on-chain checks (phase 1) + builder check (phase 1b)
 create table if not exists signals (
   token text primary key,

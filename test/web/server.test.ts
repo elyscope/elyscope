@@ -711,7 +711,7 @@ describe('JSON endpoints', () => {
 });
 
 describe('public API /api/v1', () => {
-  const V1 = ['/api/v1', '/api/v1/', '/api/v1/launches', '/api/v1/launches?status=all&chain=elysium&limit=5', '/api/v1/launches?status=signal', '/api/v1/builders', '/api/v1/stats', '/api/v1/activity', '/api/v1/agent', '/api/v1/agent/trades', '/api/v1/agent/decisions?mode=all', '/api/v1/wallets', '/api/v1/escope/burns', '/api/v1/escope/settlements', '/api/v1/perps', `/api/v1/tokens/${T.good}`];
+  const V1 = ['/api/v1', '/api/v1/', '/api/v1/launches', '/api/v1/launches?status=all&chain=elysium&limit=5', '/api/v1/launches?status=signal', '/api/v1/builders', '/api/v1/stats', '/api/v1/activity', '/api/v1/agent', '/api/v1/agent/trades', '/api/v1/agent/decisions?mode=all', '/api/v1/wallets', '/api/v1/escope/burns', '/api/v1/escope/settlements', '/api/v1/perps', `/api/v1/tokens/${T.good}`, '/api/v1/elysium/launches', '/api/v1/elysium/launches?launchpad=kleos&limit=5'];
 
   it('every endpoint answers the envelope with CORS and no secret', async () => {
     for (const path of V1) {
@@ -829,6 +829,37 @@ describe('public API /api/v1', () => {
     const t = await call(srv.port, `/api/v1/elysium/wallets/0x${'ab'.repeat(20)}/transactions?limit=5`);
     expect(t.status).toBe(200);
     expect(JSON.parse(t.body).data).toMatchObject({ limit: 5, page: 1, transactions: null, tokenTransfers: null });
+  });
+
+  it('Elysium launches: one feed over the launchpads, Montra from the scanner, the scan result attached', async () => {
+    const t = now();
+    db()
+      .prepare(
+        `insert or ignore into pad_launches (token, launchpad, source, contract, creator, pool_id, name, symbol, block_number, tx_hash, log_index, launched_at, first_seen_at)
+         values (?, 'kleos', 'kleos-v5', '0x1c24b6d08220c9584df1e3d8a15ad7b0d9bc2e6a', ?, null, 'Pad Coin', 'PAD', 999999999, ?, 0, ?, ?)`,
+      )
+      .run(`0x${'7a'.repeat(20)}`, `0x${'7b'.repeat(20)}`, `0x${'7c'.repeat(32)}`, t - 30, t);
+    const all = JSON.parse((await call(srv.port, '/api/v1/elysium/launches?limit=100')).body);
+    expect(all.data.launches[0]).toMatchObject({ launchpad: 'kleos', launchpadName: 'Kleos', token: `0x${'7a'.repeat(20)}`, symbol: 'PAD', scan: null });
+    expect(all.data.launches[0].links.launchpad).toBe(`https://www.thekleos.pro/token/0x${'7a'.repeat(20)}`);
+    const montra = all.data.launches.filter((l: { launchpad: string }) => l.launchpad === 'montra');
+    for (const l of montra) expect(l.links.explorer).toMatch(/^https:\/\/elysium\.kinetiq\.xyz\/explorer\/address\/0x[0-9a-f]{40}$/);
+    const odd = JSON.parse((await call(srv.port, '/api/v1/elysium/launches?launchpad=<x>&limit=0&before=zz')).body);
+    expect(odd.data.launchpad).toBe('all');
+    expect(odd.data.count).toBeLessThanOrEqual(1);
+    // Not called before this test: its answer is cached for a few seconds.
+    const padsRes = await call(srv.port, '/api/v1/elysium/launchpads');
+    expect(padsRes.status).toBe(200);
+    expect(padsRes.headers['access-control-allow-origin']).toBe('*');
+    expectNoSecrets(padsRes, '/api/v1/elysium/launchpads');
+    const pads = JSON.parse(padsRes.body);
+    expect(pads.meta.docs).toBe('https://elyscope.fun/docs/api');
+    const kleos = pads.data.launchpads.find((p: { id: string }) => p.id === 'kleos');
+    expect(kleos.launches.total).toBe(1);
+    expect(kleos.launches.last1h).toBe(1);
+    const index = JSON.parse((await call(srv.port, '/api/v1')).body);
+    const paths = index.data.endpoints.map((e: { path: string }) => e.path);
+    expect(paths).toEqual(expect.arrayContaining(['/api/v1/elysium/launches', '/api/v1/elysium/launchpads']));
   });
 });
 
@@ -1073,5 +1104,13 @@ describe('the web code never reaches secrets, the sender or the posting clients'
       expect(files).not.toContain(banned);
     }
     expect(files).toContain('src/web/server.ts');
+  });
+
+  it('the web reads the launch feed but never runs the launchpad indexer', () => {
+    const files = [...graph(join(ROOT, 'src', 'services', 'web.ts'))].map((f) => f.slice(ROOT.length + 1));
+    expect(files).toContain('src/api/launches.ts');
+    expect(files).not.toContain('src/launchpads/indexer.ts');
+    const code = read(join(ROOT, 'src', 'api', 'launches.ts'));
+    expect(code).not.toMatch(/\bsecrets\b|sender\.js/);
   });
 });

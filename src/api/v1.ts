@@ -38,6 +38,8 @@ import {
 import { elysiumSnapshot, type ElysiumPart } from './elysium.js';
 import { WALLET_RE, WalletBusyError, walletJson, walletTxJson } from './wallets.js';
 import { tokenJson, tokenTradesJson } from './tokens.js';
+import { launchFeedJson, launchpadsJson, parseCursor } from './launches.js';
+import { LAUNCHPAD_IDS } from '../launchpads/registry.js';
 
 export const API_PREFIX = '/api/v1';
 export const API_DOCS_URL = 'https://elyscope.fun/docs/api';
@@ -105,6 +107,16 @@ export const ENDPOINTS: Endpoint[] = [
     about: 'Any ERC-20 token on Elysium in one call: name, symbol, decimals and supply read on chain, price, market cap, volume and pools, holder count and top 20 holders, Montra data and our scan when there is one. Each part names its source.',
   },
   { path: '/api/v1/elysium/tokens/{address}/trades', about: "The latest trades of any Elysium token: Montra's for a Montra token, else its deepest pool's.", params: { limit: '1 to 100 (default 50)' } },
+  {
+    path: '/api/v1/elysium/launches',
+    about: 'Every new token on the Elysium launchpads (Montra, Ascend, Volta, Boxa, ElysPump, Kleos, PerpMe) in one feed, newest first, with links and our scan result when Elyscope scanned it.',
+    params: {
+      launchpad: `all | ${LAUNCHPAD_IDS.join(' | ')} (default all)`,
+      limit: '1 to 100 (default 50)',
+      before: 'cursor: pass nextBefore of a page to get the next one',
+    },
+  },
+  { path: '/api/v1/elysium/launchpads', about: 'The Elysium launchpads we index: contracts, how far we have read, launches in the last hour, day and week.' },
 ];
 
 function PAGE_PARAMS(): Record<string, string> {
@@ -283,6 +295,15 @@ export function apiV1Request(rawPath: string, p: URLSearchParams): ApiRequest {
       return wrap(path, () => elysiumPart('staking'));
     case `${API_PREFIX}/elysium/protocols`:
       return wrap(path, () => elysiumPart('protocols'));
+    case `${API_PREFIX}/elysium/launches`: {
+      const pad = oneOf<string>(p.get('launchpad'), ['all', ...LAUNCHPAD_IDS], 'all');
+      const limit = intParam(p.get('limit'), 50, 1, 100);
+      const before = parseCursor(p.get('before'));
+      const cur = before ? `${before.block}-${before.logIndex}` : '';
+      return wrap(`${path}?launchpad=${pad}&limit=${limit}&before=${cur}`, () => launchFeedJson({ launchpad: pad === 'all' ? null : pad, limit, before }));
+    }
+    case `${API_PREFIX}/elysium/launchpads`:
+      return wrap(path, () => launchpadsJson());
     default:
       throw new ApiError(404, 'unknown endpoint, see /api/v1 for the list');
   }
