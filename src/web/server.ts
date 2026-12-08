@@ -46,6 +46,8 @@ import {
 import { topWalletsJson } from './copy-data.js';
 import { perpsJson } from '../perps/web.js';
 import { LiveMarket, setLiveMarket } from './live-market.js';
+import { ApiError, apiV1Request, isApiV1Path } from '../api/v1.js';
+import { startElysiumData } from '../api/elysium.js';
 
 const log = logger('web');
 
@@ -108,6 +110,7 @@ const STATIC_ROUTES: Record<string, string> = {
   '/roadmap/': 'docs/roadmap.html',
   '/wallet': 'docs/agent-wallet.html',
   '/wallet/': 'docs/agent-wallet.html',
+  '/api': 'docs/api.html',
   '/wallet.js': 'wallet.js',
   '/docs.js': 'docs.js',
   '/docs.css': 'docs.css',
@@ -449,7 +452,8 @@ export function createWebServer(opts: WebOptions = {}): WebServer {
     } catch {
       return sendJsonError(req, res, 400, 'bad request');
     }
-    const isApi = API_ROUTES.has(path);
+    const isV1 = isApiV1Path(path);
+    const isApi = isV1 || API_ROUTES.has(path);
 
     const ip = clientIp(req, trustProxy);
     const rl = limiter.take(ip, isApi ? 1 : 0.5);
@@ -460,8 +464,16 @@ export function createWebServer(opts: WebOptions = {}): WebServer {
     }
 
     if (isApi) {
-      const { key, build } = apiRequest(path as ApiRoute, params);
-      const entry = await cached(key, build);
+      let key: string;
+      let build: () => unknown | Promise<unknown>;
+      let entry: CacheEntry;
+      try {
+        ({ key, build } = isV1 ? apiV1Request(path, params) : apiRequest(path as ApiRoute, params));
+        entry = await cached(key, build);
+      } catch (err) {
+        if (err instanceof ApiError) return sendJsonError(req, res, err.status, err.message, { 'access-control-allow-origin': '*' });
+        throw err;
+      }
       const headers = {
         'content-type': 'application/json; charset=utf-8',
         'cache-control': `public, max-age=${Math.max(1, Math.floor(ttl / 1000) - 1)}`,
@@ -531,6 +543,9 @@ export async function startWebServer(opts: WebOptions & { host?: string; port?: 
       live.stop();
       setLiveMarket(null);
     });
+    // The Elysium market snapshots of /api/v1/elysium/*: read in the background, never per request.
+    const stopElysium = startElysiumData();
+    web.server.once('close', stopElysium);
   }
   return web;
 }

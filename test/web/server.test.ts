@@ -53,6 +53,7 @@ import { setHypeUsdForTest } from '../../src/price.js';
 import { isSiteSignal, isVerifiedBuilder, notListedReason, plainReason, positionPnl, pulseJson, shownOnchainScore } from '../../src/web/data.js';
 import { buildDocs } from '../../src/web/docs-build.js';
 import { createWebServer, type WebOptions } from '../../src/web/server.js';
+import { setElysiumSnapshotForTest } from '../../src/api/elysium.js';
 import { insertAll, POOL, T } from '../posting/fixtures.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -709,6 +710,81 @@ describe('JSON endpoints', () => {
   });
 });
 
+describe('public API /api/v1', () => {
+  const V1 = ['/api/v1', '/api/v1/', '/api/v1/launches', '/api/v1/launches?status=all&chain=elysium&limit=5', '/api/v1/launches?status=signal', '/api/v1/builders', '/api/v1/stats', '/api/v1/activity', '/api/v1/agent', '/api/v1/agent/trades', '/api/v1/agent/decisions?mode=all', '/api/v1/wallets', '/api/v1/escope/burns', '/api/v1/escope/settlements', '/api/v1/perps', `/api/v1/tokens/${T.good}`];
+
+  it('every endpoint answers the envelope with CORS and no secret', async () => {
+    for (const path of V1) {
+      const r = await call(srv.port, path);
+      expect(r.status, path).toBe(200);
+      expect(r.headers['content-type']).toBe('application/json; charset=utf-8');
+      expect(r.headers['access-control-allow-origin']).toBe('*');
+      const j = JSON.parse(r.body);
+      expect(j.meta.docs, path).toBe('https://elyscope.fun/docs/api');
+      expect(typeof j.meta.generatedAt).toBe('number');
+      expect(j.data, path).toBeTruthy();
+      expectNoSecrets(r, path);
+    }
+  });
+
+  it('the index lists every endpoint', async () => {
+    const j = JSON.parse((await call(srv.port, '/api/v1')).body);
+    const paths = j.data.endpoints.map((e: { path: string }) => e.path);
+    expect(paths).toContain('/api/v1/elysium/lending');
+    expect(paths).toContain('/api/v1/tokens/{address}');
+  });
+
+  it('one token, any case; an unknown token or path is a JSON 404', async () => {
+    const a = JSON.parse((await call(srv.port, `/api/v1/tokens/${T.good.toUpperCase().replace('0X', '0x')}`)).body);
+    expect(a.data.token).toBe(T.good);
+    expect(a.data.onchain.status).toBe('pass');
+    const miss = await call(srv.port, `/api/v1/tokens/0x${'9e'.repeat(20)}`);
+    expect(miss.status).toBe(404);
+    expect(JSON.parse(miss.body).error).toMatch(/never scanned/);
+    const bad = await call(srv.port, '/api/v1/nope', { headers: { accept: 'text/html' } });
+    expect(bad.status).toBe(404);
+    expect(JSON.parse(bad.body).error).toMatch(/unknown endpoint/);
+    expect((await call(srv.port, '/api/v1/tokens/0x123')).status).toBe(404);
+  });
+
+  it('launches: the limit and the status are applied', async () => {
+    const j = JSON.parse((await call(srv.port, '/api/v1/launches?status=all&limit=2')).body);
+    expect(j.data.status).toBe('all');
+    expect(j.data.launches.length).toBeLessThanOrEqual(2);
+    const odd = JSON.parse((await call(srv.port, '/api/v1/launches?status=<script>&limit=-4')).body);
+    expect(odd.data.status).toBe('pass');
+  });
+
+  it('Elysium data: 503 while loading, the snapshot once read', async () => {
+    setElysiumSnapshotForTest('lending', null);
+    const wait = await call(srv.port, '/api/v1/elysium/lending');
+    expect(wait.status).toBe(503);
+    setElysiumSnapshotForTest('lending', { readAt: 1, stale: false, source: 'test', markets: [{ symbol: 'HYPE' }] });
+    setElysiumSnapshotForTest('pools', {
+      readAt: 1,
+      stale: false,
+      source: 'test',
+      pools: [
+        { address: '0x1', liquidityUsd: 5, volume24hUsd: 100 },
+        { address: '0x2', liquidityUsd: 50, volume24hUsd: 1 },
+      ],
+    });
+    // A new cache key each time: the lending answer above is not cached (errors never are).
+    const l = JSON.parse((await call(srv.port, '/api/v1/elysium/lending/')).body);
+    expect(l.data.markets[0].symbol).toBe('HYPE');
+    const byVol = JSON.parse((await call(srv.port, '/api/v1/elysium/pools?sort=volume&limit=1')).body);
+    expect(byVol.data.pools.map((p: { address: string }) => p.address)).toEqual(['0x1']);
+    const byLiq = JSON.parse((await call(srv.port, '/api/v1/elysium/pools')).body);
+    expect(byLiq.data.pools[0].address).toBe('0x2');
+    setElysiumSnapshotForTest('lending', null);
+    setElysiumSnapshotForTest('pools', null);
+  });
+
+  it('read-only: POST is refused', async () => {
+    expect((await call(srv.port, '/api/v1/launches', { method: 'POST' })).status).toBe(405);
+  });
+});
+
 describe('pages and static files', () => {
   it('serves /, /terminal, /builders and /signals with a strict CSP and no secret', async () => {
     for (const path of ['/', '/terminal', '/terminal/', '/builders', '/builders/', '/signals', '/docs', '/docs/', '/docs/how-it-works', '/docs/tokenomics', '/docs/agent-wallet', '/tokenomics', '/roadmap', '/wallet', '/wallet/']) {
@@ -923,6 +999,11 @@ describe('the web code never reaches secrets, the sender or the posting clients'
         .filter((f) => f.endsWith('.ts'))
         .map((f) => join(ROOT, 'src', 'web', f)),
       join(ROOT, 'src', 'services', 'web.ts'),
+      join(ROOT, 'src', 'api', 'v1.ts'),
+      join(ROOT, 'src', 'api', 'elysium.ts'),
+      ...readdirSync(join(ROOT, 'src', 'api', 'sources'))
+        .filter((f) => f.endsWith('.ts'))
+        .map((f) => join(ROOT, 'src', 'api', 'sources', f)),
       join(ROOT, 'src', 'posting', 'signal-view.ts'),
       join(ROOT, 'src', 'posting', 'text.ts'),
       join(ROOT, 'src', 'montra', 'dexscreener.ts'),

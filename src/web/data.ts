@@ -673,17 +673,23 @@ function mergedSignalRows(status: BaseSignalsStatus, limit: number, chain: Signa
   return elysium.length && hyperliquid.length ? [...elysium, ...hyperliquid].sort((a, b) => when(b) - when(a)) : [...elysium, ...hyperliquid];
 }
 
-function elysiumSignalRows(q: { status: BaseSignalsStatus; limit: number }) {
+/** One Elysium token's row as the signals list shows it, or null when it was never scanned. */
+export function elysiumTokenRow(token: string) {
+  if (!/^0x[0-9a-f]{40}$/.test(token)) return null;
+  return elysiumSignalRows({ status: 'all', limit: 1, token })[0] ?? null;
+}
+
+function elysiumSignalRows(q: { status: BaseSignalsStatus; limit: number; token?: string }) {
   // Newest launch first: the launch time Montra reported, else when the watcher first saw
   // it, else the scan. Never the time of the latest re-scan, which moves old launches up.
   const rows = (
     db()
       .prepare(
         `select s.*, b.status list_status from signals s left join launches l on l.token = s.token
-         left join builders_list b on lower(b.token) = lower(s.token) ${STATUS_WHERE[q.status]}
+         left join builders_list b on lower(b.token) = lower(s.token) ${q.token ? 'where s.token = ?' : STATUS_WHERE[q.status]}
          order by coalesce(l.launched_at, l.first_seen_at, s.scanned_at) desc, s.token asc limit ?`,
       )
-      .all(q.limit) as Array<SignalRow & { list_status: string | null }>
+      .all(...(q.token ? [q.token, q.limit] : [q.limit])) as Array<SignalRow & { list_status: string | null }>
   ).filter((r) => q.status !== 'signal' || isSiteSignal(r));
   const listed = listStatuses(rows.map((r) => r.token));
   const posts = postLinks(

@@ -3,5 +3,5 @@
   {"group": "The pipeline", "pages": ["launch-scanner", "onchain-checks", "builder-check", "builders-list", "signals", "perps-signals"]},
   {"group": "The agent", "pages": ["buy-rules", "exit-rules", "agent-wallet", "safety"]},
   {"group": "$ESCOPE", "pages": ["tokenomics", "weekly-settlement", "roadmap"]},
-  {"group": "Resources", "pages": ["verify", "faq", "disclaimer"]}
+  {"group": "Resources", "pages": ["api", "verify", "faq", "disclaimer"]}
 ]

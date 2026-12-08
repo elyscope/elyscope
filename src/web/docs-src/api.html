@@ -1,0 +1,62 @@
+<!-- {"title": "Public API", "description": "Free, read-only JSON data on Elysium launches, builders, the agent and Elysium DeFi. No key needed."} -->
+<p>Everything Elyscope sees is free to read as JSON: every Montra launch with its checks, the Builders List, the agent's trades, $ESCOPE burns, Hyperliquid perps scores, and Elysium DeFi data (DEX pools, lending markets, staking, protocols). No key, no sign up.</p>
+
+<h2 id="basics">Basics</h2>
+<ul>
+  <li><strong>Base URL:</strong> <code>https://elyscope.fun/api/v1</code>. Open it to get the list of every endpoint.</li>
+  <li><strong>Read only:</strong> GET only. Any browser, script or bot can call it (CORS is open).</li>
+  <li><strong>Limit:</strong> about 60 requests a minute per IP. Too many answer <code>429</code> with a <code>Retry-After</code> header. Answers are cached for a few seconds, so polling faster than every 10 seconds gives you nothing new.</li>
+  <li><strong>Times</strong> are unix seconds. <strong>Addresses</strong> are lowercase.</li>
+  <li><strong>Unknown stays unknown:</strong> a value we do not know is <code>"unknown"</code> or <code>null</code>, never 0.</li>
+</ul>
+<p>Every answer has the same shape:</p>
+<pre><code>{
+  "data": { ... },
+  "meta": { "generatedAt": 1765200000, "docs": "https://elyscope.fun/docs/api" }
+}</code></pre>
+<p>An error is <code>{ "error": "..." }</code> with status 404 (unknown endpoint or token), 429 (too many requests) or 503 (the data is still loading after a restart, try again in a minute).</p>
+
+<h2 id="launches">Launches and tokens</h2>
+<table>
+  <thead><tr><th>Endpoint</th><th>What you get</th></tr></thead>
+  <tbody>
+    <tr><td><code>/launches</code></td><td>Launches newest first, with the on-chain checks and score, the builder check, holders, market cap at scan and now, the multiple, and links. <code>status</code>: <code>all</code>, <code>pass</code> (default), <code>signal</code>, <code>trending</code>, <code>hot</code>, <code>safe</code>. <code>chain</code>: <code>all</code>, <code>elysium</code>, <code>hyperliquid</code>. <code>limit</code>: up to 100.</td></tr>
+    <tr><td><code>/tokens/{address}</code></td><td>One scanned Elysium token, the same fields as a launch.</td></tr>
+    <tr><td><code>/builders</code></td><td>The <a href="/docs/builders-list">Builders List</a>.</td></tr>
+    <tr><td><code>/stats</code></td><td>Launches per hour for the last 24 hours, totals, and what the scanner did in the last hour.</td></tr>
+  </tbody>
+</table>
+<pre><code>curl "https://elyscope.fun/api/v1/launches?status=signal&amp;limit=10"</code></pre>
+
+<h2 id="agent">The agent and $ESCOPE</h2>
+<table>
+  <thead><tr><th>Endpoint</th><th>What you get</th></tr></thead>
+  <tbody>
+    <tr><td><code>/agent</code></td><td>The agent wallet, balance, open positions, profit and loss, safety switches.</td></tr>
+    <tr><td><code>/agent/trades</code></td><td>Every trade, newest first. Paged with <code>limit</code> (up to 500) and <code>before</code> (the last id of the page you have).</td></tr>
+    <tr><td><code>/agent/decisions</code></td><td>Every buy and sell decision, the refused ones too. Paged like trades.</td></tr>
+    <tr><td><code>/activity</code></td><td>The latest decisions in plain words.</td></tr>
+    <tr><td><code>/wallets</code></td><td>The top Montra wallets the copy-trading check follows.</td></tr>
+    <tr><td><code>/escope/burns</code></td><td>Every $ESCOPE buyback and burn.</td></tr>
+    <tr><td><code>/escope/settlements</code></td><td>The <a href="/docs/weekly-settlement">weekly settlements</a>.</td></tr>
+  </tbody>
+</table>
+
+<h2 id="perps">Hyperliquid perps</h2>
+<p><code>/perps</code> gives the hourly scores of the top perps, the calls and how they ended, and recent liquidations. See <a href="/docs/perps-signals">Perps signals</a>.</p>
+
+<h2 id="elysium">Elysium DeFi</h2>
+<p>Market data for the whole chain, read in the background every 30 seconds to 15 minutes. Each answer says where the numbers come from (<code>source</code>), when they were read (<code>readAt</code>), and <code>stale: true</code> when the latest read failed and you get the one before.</p>
+<table>
+  <thead><tr><th>Endpoint</th><th>What you get</th></tr></thead>
+  <tbody>
+    <tr><td><code>/elysium</code></td><td>Latest block, gas price, HYPE price, total value locked.</td></tr>
+    <tr><td><code>/elysium/pools</code></td><td>DEX pools with price, liquidity, 24h volume, 24h change and trades. <code>sort</code>: <code>liquidity</code> (default), <code>volume</code>, <code>new</code>. <code>limit</code>: up to 100.</td></tr>
+    <tr><td><code>/elysium/lending</code></td><td>Every lending market (today Kinlend, a Morpho Blue market), read straight from the contracts: loan and collateral token, supplied, borrowed, utilization, supply and borrow APY, max loan to value, oracle price.</td></tr>
+    <tr><td><code>/elysium/staking</code></td><td>Liquid staking on Elysium (today kHYPE from Kinetiq): HYPE per token, supply on Elysium, value in HYPE and USD.</td></tr>
+    <tr><td><code>/elysium/protocols</code></td><td>Every DeFi protocol on Elysium with its total value locked, plus the chain's TVL over the last 90 days (from DefiLlama).</td></tr>
+  </tbody>
+</table>
+<pre><code>curl "https://elyscope.fun/api/v1/elysium/pools?sort=volume&amp;limit=20"</code></pre>
+
+<div class="hint info"><p class="hint-title">Public testing</p><p>The API is new and free. Fields may be added; existing fields keep their meaning within v1. Nothing here is financial advice.</p></div>
