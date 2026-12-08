@@ -3,7 +3,9 @@
  * about 30 calls a minute for everyone: we make 3 every 2 minutes).
  * Numbers GeckoTerminal does not give stay null.
  */
-const BASE = 'https://api.geckoterminal.com/api/v2/networks/elysium';
+import { gtFetch } from './gt-gate.js';
+
+const NET = '/networks/elysium';
 const PAGES = 2;
 
 export interface PoolOut {
@@ -66,9 +68,7 @@ export function mapPool(raw: unknown): PoolOut | null {
 }
 
 async function page(path: string): Promise<PoolOut[]> {
-  const r = await fetch(`${BASE}${path}`, { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(15_000) });
-  if (!r.ok) throw new Error(`geckoterminal ${path}: http ${r.status}`);
-  const j = (await r.json()) as { data?: unknown[] };
+  const j = await gtFetch<{ data?: unknown[] }>(`${NET}${path}`);
   if (!Array.isArray(j.data)) throw new Error(`geckoterminal ${path}: no data`);
   return j.data.map(mapPool).filter((p): p is PoolOut => p !== null);
 }
