@@ -37,7 +37,7 @@ import {
 } from '../web/data.js';
 import { elysiumSnapshot, type ElysiumPart } from './elysium.js';
 import { WALLET_RE, WalletBusyError, walletJson, walletTxJson } from './wallets.js';
-import { tokenJson, tokenTradesJson } from './tokens.js';
+import { locksJson, tokenJson, tokenTradesJson } from './tokens.js';
 import { launchFeedJson, launchpadsJson, parseCursor } from './launches.js';
 import { LAUNCHPAD_IDS } from '../launchpads/registry.js';
 
@@ -104,7 +104,12 @@ export const ENDPOINTS: Endpoint[] = [
   },
   {
     path: '/api/v1/elysium/tokens/{address}',
-    about: 'Any ERC-20 token on Elysium in one call: name, symbol, decimals and supply read on chain, price, market cap, volume and pools, holder count and top 20 holders, Montra data and our scan when there is one. Each part names its source.',
+    about: 'Any ERC-20 token on Elysium in one call: name, symbol, decimals and supply read on chain, price, market cap, volume and pools, holder count and top 20 holders, Montra data, the lock and burn check (locks) and our scan when there is one. Each part names its source.',
+  },
+  {
+    path: '/api/v1/elysium/locks/{address}',
+    about:
+      'Lock and burn check of any ERC-20 on Elysium: supply at the burn addresses, liquidity held for good by a verified launchpad lock (Montra, Ascend, Volta, PerpMe, Kleos v5, BoxaLocker) or burned v2 LP, per pool, with a summary (lockedLiquidityPct, earliestUnlockAt, burnedPct, lockedSupplyPct). Unknown is null, never 0.',
   },
   { path: '/api/v1/elysium/tokens/{address}/trades', about: "The latest trades of any Elysium token: Montra's for a Montra token, else its deepest pool's.", params: { limit: '1 to 100 (default 50)' } },
   {
@@ -168,6 +173,7 @@ async function walletLookup<T>(read: () => Promise<T>): Promise<T> {
   }
 }
 const ELYSIUM_TOKEN_PATH = /^\/api\/v1\/elysium\/tokens\/(0x[0-9a-fA-F]{40})(\/trades)?\/?$/;
+const ELYSIUM_LOCKS_PATH = /^\/api\/v1\/elysium\/locks\/(0x[0-9a-fA-F]{40})\/?$/;
 
 /** True for any path under /api/v1 (known or not: unknown ones answer a JSON 404). */
 export function isApiV1Path(path: string): boolean {
@@ -214,6 +220,13 @@ export function apiV1Request(rawPath: string, p: URLSearchParams): ApiRequest {
       return wrap(`${API_PREFIX}/elysium/tokens/${token}/trades?limit=${limit}`, () => tokenTradesJson(token, limit));
     }
     return wrap(`${API_PREFIX}/elysium/tokens/${token}`, () => tokenJson(token));
+  }
+
+  // The lock and burn check of any ERC-20 (src/api/sources/locks.ts caches it per token).
+  const lm = ELYSIUM_LOCKS_PATH.exec(rawPath);
+  if (lm) {
+    const token = lm[1]!.toLowerCase();
+    return wrap(`${API_PREFIX}/elysium/locks/${token}`, () => locksJson(token));
   }
 
   switch (path) {
