@@ -57,6 +57,14 @@ describe('Elyscope Score', () => {
     expect(a.parts.find((p) => p.key === 'locks')!.points).toBe(7.5);
   });
 
+  it('a part read only in half counts only that half: unread liquidity locks do not count as 0 of 20', () => {
+    const s = computeScore(base({ locks: { lockedLiquidityPct: null, lockedLiquidityForever: null, earliestUnlockAt: null, burnedPct: 0, lockedSupplyPct: null } }));
+    const locks = s.parts.find((p) => p.key === 'locks')!;
+    expect(locks.read).toBe(5);
+    expect(s.coveragePct).toBe(85);
+    expect(s.score).toBe(Math.round((80 / 85) * 100));
+  });
+
   it('grades', () => {
     expect([gradeOf(80), gradeOf(60), gradeOf(40), gradeOf(10), gradeOf(null)]).toEqual(['strong', 'fair', 'caution', 'high risk', 'not enough data']);
   });

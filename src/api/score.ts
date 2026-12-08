@@ -32,6 +32,8 @@ export interface ScorePart {
   max: number;
   /** False when we could not read this part: it adds nothing and is not in coverage. */
   known: boolean;
+  /** The points of this part we could read (its max when all of it was read): what counts to coverage. */
+  read: number;
   why: string[];
 }
 
@@ -83,6 +85,8 @@ export interface ScoreInput {
   };
   liquidity: { usd: number | null; marketCapUsd: number | null };
   locks: LockSummary | null;
+  /** True when lockedLiquidityPct is the launch pool's alone (the other pools could not be read). */
+  locksLaunchPoolOnly?: boolean;
   builder: { scanned: boolean; verdict: string | null; score: number | null; listStatus: string | null; onchainStatus: string | null; onchainWhy: string | null };
 }
 
@@ -94,7 +98,8 @@ export function computeScore(i: ScoreInput): ScoreOut {
   {
     const why: string[] = [];
     let pts = 0;
-    const known = i.contract.verified !== null || i.contract.ownerRenounced !== null;
+    const read = (i.contract.montraStandard || i.contract.verified !== null ? 10 : 0) + (i.contract.ownerRenounced !== null ? 5 : 0);
+    const known = read > 0;
     if (i.contract.montraStandard) {
       pts += 10;
       why.push('standard token contract of the Montra launch factory');
@@ -106,7 +111,7 @@ export function computeScore(i: ScoreInput): ScoreOut {
       pts += 5;
       why.push('no owner (renounced or none)');
     } else if (i.contract.ownerRenounced === false) why.push('an owner can still call admin functions');
-    parts.push({ key: 'contract', label: 'Contract', points: pts, max: 15, known, why });
+    parts.push({ key: 'contract', label: 'Contract', points: pts, max: 15, known, read, why });
   }
 
   // holders (25)
@@ -114,7 +119,8 @@ export function computeScore(i: ScoreInput): ScoreOut {
     const why: string[] = [];
     let pts = 0;
     const h = i.holders;
-    const known = h.top10Pct !== null || h.count !== null;
+    const read = (h.top10Pct !== null ? 15 : 0) + (h.count !== null ? 10 : 0);
+    const known = read > 0;
     if (h.top10Pct !== null) {
       // 20% or less in the top 10 is full marks, 60% or more is none.
       pts += lin(h.top10Pct, 60, 20, 15);
@@ -125,7 +131,7 @@ export function computeScore(i: ScoreInput): ScoreOut {
       why.push(`${h.count.toLocaleString('en-US')} holders`);
     }
     if (h.topOnePct !== null && h.topOnePct > 50) caps.push(`one wallet holds ${pct(h.topOnePct)} of the supply`);
-    parts.push({ key: 'holders', label: 'Holders', points: pts, max: 25, known, why });
+    parts.push({ key: 'holders', label: 'Holders', points: pts, max: 25, known, read, why });
   }
 
   // liquidity (20)
@@ -133,7 +139,8 @@ export function computeScore(i: ScoreInput): ScoreOut {
     const why: string[] = [];
     let pts = 0;
     const l = i.liquidity;
-    const known = l.usd !== null;
+    const read = l.usd === null ? 0 : l.marketCapUsd !== null && l.marketCapUsd > 0 ? 20 : 10;
+    const known = read > 0;
     if (l.usd !== null) {
       pts += logLin(l.usd, 1_000, 100_000, 10);
       why.push(`${usd(l.usd)} liquidity`);
@@ -143,7 +150,7 @@ export function computeScore(i: ScoreInput): ScoreOut {
         why.push(`liquidity is ${pct(r)} of the market cap`);
       }
     }
-    parts.push({ key: 'liquidity', label: 'Liquidity', points: pts, max: 20, known, why });
+    parts.push({ key: 'liquidity', label: 'Liquidity', points: pts, max: 20, known, read, why });
   }
 
   // locks (20)
@@ -151,13 +158,15 @@ export function computeScore(i: ScoreInput): ScoreOut {
     const why: string[] = [];
     let pts = 0;
     const k = i.locks;
-    const known = k !== null && (k.lockedLiquidityPct !== null || k.burnedPct !== null || k.lockedSupplyPct !== null);
+    const read = k === null ? 0 : (k.lockedLiquidityPct !== null ? 15 : 0) + (k.burnedPct !== null || k.lockedSupplyPct !== null ? 5 : 0);
+    const known = read > 0;
     if (k) {
       if (k.lockedLiquidityPct !== null) {
         // Locked for less than 30 days counts half.
         const soon = k.earliestUnlockAt !== null && k.earliestUnlockAt - now() < 30 * 86_400;
         pts += lin(k.lockedLiquidityPct, 0, 90, 15) * (soon ? 0.5 : 1);
-        why.push(`${pct(k.lockedLiquidityPct)} of the liquidity locked or burned${soon && k.lockedLiquidityPct > 0 ? ', unlocking within 30 days' : ''}`);
+        const forever = k.lockedLiquidityForever === true && k.lockedLiquidityPct > 0 ? ', for good' : '';
+        why.push(`${pct(k.lockedLiquidityPct)} of the ${i.locksLaunchPoolOnly ? 'launch pool' : 'liquidity'} locked or burned${forever}${soon && k.lockedLiquidityPct > 0 ? ', unlocking within 30 days' : ''}`);
       }
       const held = (k.burnedPct ?? 0) + (k.lockedSupplyPct ?? 0);
       if (k.burnedPct !== null || k.lockedSupplyPct !== null) {
@@ -165,7 +174,8 @@ export function computeScore(i: ScoreInput): ScoreOut {
         why.push(`${pct(held)} of the supply burned or locked`);
       }
     }
-    parts.push({ key: 'locks', label: 'Locks and burns', points: pts, max: 20, known, why });
+    if (k && k.lockedLiquidityPct === null) why.push('liquidity locks could not be read right now');
+    parts.push({ key: 'locks', label: 'Locks and burns', points: pts, max: 20, known, read, why });
   }
 
   // builder (20)
@@ -188,10 +198,10 @@ export function computeScore(i: ScoreInput): ScoreOut {
     }
     if (b.listStatus === 'removed') caps.push('removed from the Builders List');
     if (b.onchainStatus === 'refused') caps.push(`refused by the on-chain checks${b.onchainWhy ? `: ${b.onchainWhy}` : ''}`);
-    parts.push({ key: 'builder', label: 'Builder', points: pts, max: 20, known, why: known ? why : ['not checked by Elyscope (only Montra launches are)'] });
+    parts.push({ key: 'builder', label: 'Builder', points: pts, max: 20, known, read: known ? 20 : 0, why: known ? why : ['not checked by Elyscope (only Montra launches are)'] });
   }
 
-  const coverage = parts.filter((p) => p.known).reduce((s, p) => s + p.max, 0);
+  const coverage = parts.reduce((s, p) => s + p.read, 0);
   // Scaled to the parts we could read: an unread part neither helps nor hurts.
   const got = parts.filter((p) => p.known).reduce((s, p) => s + p.points, 0);
   let score: number | null = coverage >= 50 ? Math.round((got / coverage) * 100) : null;
@@ -258,7 +268,14 @@ interface ScannedRow {
 export async function scoreJson(raw: string) {
   const token = tokenAddress(raw);
   const [t, contract] = await Promise.all([tokenJson(token), readContract(token).catch(() => ({ verified: null, ownerRenounced: null }))]);
-  const locks: LockSummary | null = t.locks ? t.locks.summary : null;
+  let locks: LockSummary | null = t.locks ? { ...t.locks.summary } : null;
+  let locksLaunchPoolOnly = false;
+  // Without GeckoTerminal the share over all pools is unknown; the launch pool (read first, on chain) still is.
+  const launchPool = t.locks?.liquidity?.pools?.[0];
+  if (locks && locks.lockedLiquidityPct === null && launchPool && typeof launchPool.lockedOrBurnedPct === 'number') {
+    locks = { ...locks, lockedLiquidityPct: launchPool.lockedOrBurnedPct };
+    locksLaunchPoolOnly = true;
+  }
   const m = t.market;
   const row = (t.elyscope ?? null) as ScannedRow | null;
   const input: ScoreInput = {
@@ -266,6 +283,7 @@ export async function scoreJson(raw: string) {
     holders: holdersInput(t),
     liquidity: { usd: m ? num(m.liquidityUsd) : null, marketCapUsd: m ? (num(m.marketCapUsd) ?? num(m.fdvUsd)) : null },
     locks,
+    locksLaunchPoolOnly,
     builder: {
       scanned: row !== null,
       verdict: row?.builder?.verdict ?? null,
