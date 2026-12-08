@@ -73,7 +73,7 @@ export const ENDPOINTS: Endpoint[] = [
     path: '/api/v1/launches',
     about: 'Montra launches on Elysium (and Hyperliquid tokens we check), newest first, with the on-chain checks, the builder check and live market caps.',
     params: {
-      status: 'all | pass | signal | trending | hot | safe (default pass)',
+      status: 'all | pass | signal | potential | trending | hot | safe (default pass)',
       chain: 'all | elysium | hyperliquid (default all)',
       limit: '1 to 100 (default 50)',
     },
@@ -253,7 +253,7 @@ export function apiV1Request(rawPath: string, p: URLSearchParams): ApiRequest {
         endpoints: ENDPOINTS,
       }));
     case `${API_PREFIX}/launches`: {
-      const status = oneOf<SignalsStatus>(p.get('status'), ['all', 'pass', 'signal', 'trending', 'hot', 'safe'], 'pass');
+      const status = oneOf<SignalsStatus>(p.get('status'), ['all', 'pass', 'signal', 'potential', 'trending', 'hot', 'safe'], 'pass');
       const chain = oneOf<SignalsChain>(p.get('chain'), ['all', 'elysium', 'hyperliquid'], 'all');
       const limit = intParam(p.get('limit'), 50, 1, 100);
       return wrap(`${path}?status=${status}&chain=${chain}&limit=${limit}`, () => {

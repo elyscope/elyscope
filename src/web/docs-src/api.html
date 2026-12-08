@@ -20,7 +20,7 @@
 <table>
   <thead><tr><th>Endpoint</th><th>What you get</th></tr></thead>
   <tbody>
-    <tr><td><code>/launches</code></td><td>Launches newest first, with the on-chain checks and score, the builder check, holders, market cap at scan and now, the multiple, and links. <code>status</code>: <code>all</code>, <code>pass</code> (default), <code>signal</code>, <code>trending</code>, <code>hot</code>, <code>safe</code>. <code>chain</code>: <code>all</code>, <code>elysium</code>, <code>hyperliquid</code>. <code>limit</code>: up to 100.</td></tr>
+    <tr><td><code>/launches</code></td><td>Launches newest first, with the on-chain checks and score, the builder check, holders, market cap at scan and now, the multiple, and links. <code>status</code>: <code>all</code>, <code>pass</code> (default), <code>signal</code>, <code>potential</code> (a pass with a GitHub builder or one still being checked), <code>trending</code>, <code>hot</code>, <code>safe</code>. <code>chain</code>: <code>all</code>, <code>elysium</code>, <code>hyperliquid</code>. <code>limit</code>: up to 100.</td></tr>
     <tr><td><code>/tokens/{address}</code></td><td>One scanned Elysium token, the same fields as a launch.</td></tr>
     <tr><td><code>/builders</code></td><td>The <a href="/docs/builders-list">Builders List</a>.</td></tr>
     <tr><td><code>/stats</code></td><td>Launches per hour for the last 24 hours, totals, and what the scanner did in the last hour.</td></tr>

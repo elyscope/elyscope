@@ -236,7 +236,7 @@
   }
 
   const COL_EMPTY = {
-    new: ['No pass yet', 'Every new launch is checked.'],
+    new: ['No potential signal yet', 'Passes with a GitHub builder show here.'],
     hot: ['No pass in the last 12 h', null],
     running: ['Nothing is running right now', null],
     safe: ['No confirmed builder right now', 'Rare on purpose.'],
@@ -1099,7 +1099,7 @@
   /** [path, render, fast]: fast ones refresh every 12 seconds, the others every third time. */
   const SRC = {
     running: ['/signals.json?status=trending&limit=' + COL_ROWS.running, (d) => ((lists.running = d), renderCol('running')), true],
-    new: ['/signals.json?status=pass&chain=elysium&limit=' + COL_ROWS.new, (d) => ((lists.new = d), renderCol('new')), false],
+    new: ['/signals.json?status=potential&chain=elysium&limit=' + COL_ROWS.new, (d) => ((lists.new = d), renderCol('new')), false],
     hot: ['/signals.json?status=hot&limit=' + COL_ROWS.hot, (d) => ((lists.hot = d), renderCol('hot')), false],
     safe: ['/signals.json?status=safe&limit=' + COL_ROWS.safe, (d) => ((lists.safe = d), renderCol('safe')), false],
     sigs: [() => window.ElySignals.path(), (d) => window.ElySignals.render(d), false],

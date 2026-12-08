@@ -80,3 +80,16 @@ describe('the badge', () => {
     expect(svg).not.toMatch(/<script|on\w+=/i);
   });
 });
+
+describe('potential signals (the New column)', () => {
+  it('keeps passes with a GitHub builder or a check still running; drops no GitHub, red flags and removals', async () => {
+    const { isPotentialRow } = await import('../../src/web/data.js');
+    const row = (verdict: string | null, githubUrl: string | null, listStatus: string | null = null) => ({ builder: { verdict, githubUrl, listStatus } });
+    expect(isPotentialRow(row(null, null))).toBe(true);
+    expect(isPotentialRow(row('ok', 'https://github.com/a/b'))).toBe(true);
+    expect(isPotentialRow(row('weak', 'https://github.com/a/b'))).toBe(true);
+    expect(isPotentialRow(row('none', null))).toBe(false);
+    expect(isPotentialRow(row('red_flag', 'https://github.com/a/b'))).toBe(false);
+    expect(isPotentialRow(row('ok', 'https://github.com/a/b', 'removed'))).toBe(false);
+  });
+});

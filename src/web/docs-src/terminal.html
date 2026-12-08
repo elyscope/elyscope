@@ -5,7 +5,7 @@
 <p>Four columns of Montra launches on Elysium. On a phone one column at a time, picked in the small bar above it.</p>
 <table>
   <tr><th>Column</th><th>What it shows</th></tr>
-  <tr><td>New</td><td>Launches that passed the on-chain checks, newest launch first. A tag shows how the builder check went: the builder score, no GitHub, a red flag, not confirmed by the project, or a builder flagged or removed from the Builders List. All of them, with every scanned launch, are in the <a href="/terminal#passes">Signals tab</a>.</td></tr>
+  <tr><td>New</td><td>Potential signals: launches that passed the on-chain checks and have a GitHub builder, or one still being checked, with no red flag and not removed from the Builders List. Newest launch first. Passes without GitHub are left out here; every pass and every scanned launch is in the <a href="/terminal#passes">Signals tab</a>.</td></tr>
   <tr><td>Hot</td><td>On-chain passes of the last 12 hours, highest on-chain score first. A pass without a known score or launch time is never ranked.</td></tr>
   <tr><td>Running</td><td>Launches of the last 24 hours with a live market cap at least 1.05x the market cap at the call (else at the scan), and at most 30% under their highest multiple, highest multiple first. A launch without a live market cap is never ranked. Any scanned launch can show here; one that did not pass the on-chain checks is tagged Refused or Skipped.</td></tr>
   <tr><td>Safe</td><td>Signals whose builder check is ok with a score of 60 or more, confirmed by the project itself (its repo or website names the token), and not flagged or removed on the Builders List. This is what the agent buys.</td></tr>

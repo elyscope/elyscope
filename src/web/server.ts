@@ -336,7 +336,7 @@ function apiRequest(path: ApiRoute, params: URLSearchParams): { key: string; bui
   switch (path) {
     case '/signals.json': {
       const s = params.get('status');
-      const status = s === 'all' || s === 'signal' || s === 'trending' || s === 'safe' || s === 'hot' ? s : 'pass';
+      const status = s === 'all' || s === 'signal' || s === 'trending' || s === 'safe' || s === 'hot' || s === 'potential' ? s : 'pass';
       const limit = intParam(params.get('limit'), 100, 1, 100);
       const c = params.get('chain');
       const chain = c === 'elysium' || c === 'hyperliquid' ? c : 'all';

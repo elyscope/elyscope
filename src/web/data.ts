@@ -375,7 +375,19 @@ export function lastScanAt(): number | null {
  * confirmed builder (see isConfirmedBuilderRow), what the agent buys. 'hot': the
  * strongest recent on-chain passes (see HOT_RULE).
  */
-export type SignalsStatus = BaseSignalsStatus | 'trending' | 'safe' | 'hot';
+export type SignalsStatus = BaseSignalsStatus | 'trending' | 'safe' | 'hot' | 'potential';
+
+/**
+ * A potential signal (the terminal's New column, owner 2026-12-08): an on-chain pass
+ * whose builder check is still running, or that has a GitHub link with no red flag
+ * and is not removed from the Builders List. Passes without any GitHub link are left out.
+ */
+export function isPotentialRow(r: { builder: { verdict: string | null; githubUrl: string | null; listStatus: string | null } }): boolean {
+  const b = r.builder;
+  if (b.listStatus === 'removed' || b.verdict === 'red_flag') return false;
+  if (b.verdict === null || b.verdict === undefined) return true;
+  return typeof b.githubUrl === 'string' && b.githubUrl !== '';
+}
 
 /** The statuses read straight from the stored scans. */
 type BaseSignalsStatus = 'signal' | 'pass' | 'all';
@@ -640,6 +652,9 @@ export function signalsJson(q: SignalsQuery) {
   } else if (q.status === 'hot') {
     // Elysium only: the on-chain score is what the agent's checks give a Montra launch.
     signals = chain === 'hyperliquid' ? [] : rankHot(elysiumSignalRows({ status: 'pass', limit: TRENDING_POOL }), now(), q.limit);
+  } else if (q.status === 'potential') {
+    // Elysium only: passes with a builder still to check or a GitHub builder, newest first.
+    signals = chain === 'hyperliquid' ? [] : elysiumSignalRows({ status: 'pass', limit: TRENDING_POOL }).filter(isPotentialRow).slice(0, q.limit);
   } else if (q.status === 'safe') {
     // What the agent buys: Elysium only, the agent never trades a Hyperliquid token.
     signals = chain === 'hyperliquid' ? [] : elysiumSignalRows({ status: 'signal', limit: 100 }).filter(isConfirmedBuilderRow).slice(0, q.limit);
