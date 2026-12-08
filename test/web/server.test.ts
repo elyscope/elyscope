@@ -780,6 +780,32 @@ describe('public API /api/v1', () => {
     setElysiumSnapshotForTest('pools', null);
   });
 
+  it('any Elysium token: listed, strict address, sources down give nulls with notes (not a 500)', async () => {
+    const paths = JSON.parse((await call(srv.port, '/api/v1')).body).data.endpoints.map((e: { path: string }) => e.path);
+    expect(paths).toContain('/api/v1/elysium/tokens/{address}');
+    expect(paths).toContain('/api/v1/elysium/tokens/{address}/trades');
+    for (const bad of ['/api/v1/elysium/tokens/0x123', `/api/v1/elysium/tokens/${T.good}0`, '/api/v1/elysium/tokens/%3Cscript%3E/trades']) {
+      const r = await call(srv.port, bad);
+      expect(r.status, bad).toBe(404);
+      expect(JSON.parse(r.body).error).toMatch(/unknown endpoint/);
+    }
+    // The chain and every outside source are off here: each part is null and says why.
+    for (const path of [`/api/v1/elysium/tokens/${T.good}`, `/api/v1/elysium/tokens/${T.good}/trades?limit=5`]) {
+      const r = await call(srv.port, path);
+      expect(r.status, path).toBe(200);
+      expect(r.headers['access-control-allow-origin']).toBe('*');
+      expectNoSecrets(r, path);
+    }
+    const j = JSON.parse((await call(srv.port, `/api/v1/elysium/tokens/${T.good}`)).body).data;
+    expect(j.address).toBe(T.good);
+    expect(j.token).toBeNull();
+    expect(j.market).toBeNull();
+    expect(j.holders).toBeNull();
+    expect(j.sources.token.error).toBeTruthy();
+    expect(j.sources.market.error).toBeTruthy();
+    expect(j.elyscope.token).toBe(T.good);
+  });
+
   it('read-only: POST is refused', async () => {
     expect((await call(srv.port, '/api/v1/launches', { method: 'POST' })).status).toBe(405);
   });
@@ -1023,6 +1049,7 @@ describe('the web code never reaches secrets, the sender or the posting clients'
       join(ROOT, 'src', 'api', 'v1.ts'),
       join(ROOT, 'src', 'api', 'elysium.ts'),
       join(ROOT, 'src', 'api', 'wallets.ts'),
+      join(ROOT, 'src', 'api', 'tokens.ts'),
       ...readdirSync(join(ROOT, 'src', 'api', 'sources'))
         .filter((f) => f.endsWith('.ts'))
         .map((f) => join(ROOT, 'src', 'api', 'sources', f)),

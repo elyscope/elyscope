@@ -37,6 +37,7 @@ import {
 } from '../web/data.js';
 import { elysiumSnapshot, type ElysiumPart } from './elysium.js';
 import { WALLET_RE, WalletBusyError, walletJson, walletTxJson } from './wallets.js';
+import { tokenJson, tokenTradesJson } from './tokens.js';
 
 export const API_PREFIX = '/api/v1';
 export const API_DOCS_URL = 'https://elyscope.fun/docs/api';
@@ -99,6 +100,11 @@ export const ENDPOINTS: Endpoint[] = [
     about: "A wallet's latest transactions and token transfers, newest first.",
     params: { limit: '1 to 100 (default 25)', page: '1 to 50 (default 1)' },
   },
+  {
+    path: '/api/v1/elysium/tokens/{address}',
+    about: 'Any ERC-20 token on Elysium in one call: name, symbol, decimals and supply read on chain, price, market cap, volume and pools, holder count and top 20 holders, Montra data and our scan when there is one. Each part names its source.',
+  },
+  { path: '/api/v1/elysium/tokens/{address}/trades', about: "The latest trades of any Elysium token: Montra's for a Montra token, else its deepest pool's.", params: { limit: '1 to 100 (default 50)' } },
 ];
 
 function PAGE_PARAMS(): Record<string, string> {
@@ -149,6 +155,7 @@ async function walletLookup<T>(read: () => Promise<T>): Promise<T> {
     throw e;
   }
 }
+const ELYSIUM_TOKEN_PATH = /^\/api\/v1\/elysium\/tokens\/(0x[0-9a-fA-F]{40})(\/trades)?\/?$/;
 
 /** True for any path under /api/v1 (known or not: unknown ones answer a JSON 404). */
 export function isApiV1Path(path: string): boolean {
@@ -184,6 +191,17 @@ export function apiV1Request(rawPath: string, p: URLSearchParams): ApiRequest {
       return wrap(`${API_PREFIX}/elysium/wallets/${wallet}/transactions?limit=${limit}&page=${page}`, () => walletLookup(() => walletTxJson(wallet, page, limit)));
     }
     return wrap(`${API_PREFIX}/elysium/wallets/${wallet}`, () => walletLookup(() => walletJson(wallet)));
+  }
+
+  // Any ERC-20 on Elysium, read on demand (src/api/tokens.ts caches and limits the reads).
+  const em = ELYSIUM_TOKEN_PATH.exec(rawPath);
+  if (em) {
+    const token = em[1]!.toLowerCase();
+    if (em[2]) {
+      const limit = intParam(p.get('limit'), 50, 1, 100);
+      return wrap(`${API_PREFIX}/elysium/tokens/${token}/trades?limit=${limit}`, () => tokenTradesJson(token, limit));
+    }
+    return wrap(`${API_PREFIX}/elysium/tokens/${token}`, () => tokenJson(token));
   }
 
   switch (path) {

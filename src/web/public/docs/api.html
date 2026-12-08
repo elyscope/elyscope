@@ -158,6 +158,18 @@
   <li>A bad address answers <code>400</code>. When too many new wallets are asked at once, you get <code>429</code>: try again in a minute.</li>
 </ul>
 <pre><code>curl "https://elyscope.fun/api/v1/elysium/wallets/0xa37f1dda5b9d3e4a841f4c5fa48719a3b66272a8"</code></pre>
+<h2 id="any-token">Any Elysium token<a class="gb-anchor" href="#any-token" aria-label="Link to this section">#</a></h2>
+<p>Give any ERC-20 address on Elysium and get everything we can find about it in one call, from several sources. Read when you ask, then cached per token (about a minute for prices and trades, 10 minutes for the token and holders).</p>
+<table>
+  <thead><tr><th>Endpoint</th><th>What you get</th></tr></thead>
+  <tbody>
+    <tr><td><code>/elysium/tokens/{address}</code></td><td><code>token</code>: name, symbol, decimals and total supply, read on chain. <code>market</code>: price, market cap, FDV, 24h volume, 24h change, liquidity and up to 20 pools (from GeckoTerminal). <code>holders</code>: holder count and the top 20 holders with their share of the supply (from the Elysium explorer; for Montra tokens also Montra's view without the pool). <code>montra</code>: launch data for a Montra token. <code>elyscope</code>: our own scan if we checked the token. <code>links</code>: explorer, GeckoTerminal, Montra.</td></tr>
+    <tr><td><code>/elysium/tokens/{address}/trades</code></td><td>The latest trades: time, side, amount, USD, wallet, transaction. Montra's trades for a Montra token, else the trades of the token's deepest pool on GeckoTerminal. <code>limit</code>: up to 100 (default 50).</td></tr>
+  </tbody>
+</table>
+<p>Each part comes with a note in <code>sources</code>: where it comes from, when it was read, and an <code>error</code> when that source was busy or down. A part we could not read is <code>null</code>; the rest still answers. The address must be <code>0x</code> plus 40 hex characters. An address with no contract, or a contract that is not an ERC-20, answers 404. New addresses are limited to a few dozen a minute for everyone (429 past that), so poll the ones you need instead of scanning.</p>
+<p>Good to know: for coins listed on CoinGecko (USDC, for example), GeckoTerminal's market cap can count every chain, not only Elysium; the FDV uses the supply on Elysium. Montra trades show USD at the current HYPE price, not the price at the time of the trade.</p>
+<pre><code>curl "https://elyscope.fun/api/v1/elysium/tokens/0xba876237b0f021a6c6d852d6c26e107997cc5e81"</code></pre>
 
 <div class="hint info"><p class="hint-title">Public testing</p><p>The API is new and free. Fields may be added; existing fields keep their meaning within v1. Nothing here is financial advice.</p></div>
 </div>
@@ -176,6 +188,7 @@
 <li class="l2"><a href="#perps">Hyperliquid perps</a></li>
 <li class="l2"><a href="#elysium">Elysium DeFi</a></li>
 <li class="l2"><a href="#wallets">Any wallet</a></li>
+<li class="l2"><a href="#any-token">Any Elysium token</a></li>
 </ul>
 </aside>
 </main>
