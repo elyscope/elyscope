@@ -134,7 +134,7 @@ describe('weak and ok', () => {
 describe('the real-builder gate (owner rule 2026-12-07: just buy real builder tokens)', () => {
   const facts = (over: Record<string, unknown>): string => JSON.stringify({ evidence: { ...JSON.parse(S.REAL_BUILDER_FACTS).evidence, ...over } });
 
-  it('buys a verified real builder: score 70+, strong match, account 30+ days, not a bare fork', async () => {
+  it('buys a verified real builder: score 60+, strong match, not a bare fork', async () => {
     world('ok');
     expect((await sendTx(S.buyReq(A, FULL))).status).toBe('simulated');
   });
@@ -149,11 +149,11 @@ describe('the real-builder gate (owner rule 2026-12-07: just buy real builder to
     expect((await sendTx(S.buyReq(A, FULL))).reason).toBe('Not bought: repo does not name the project');
   });
 
-  it('refuses a GitHub owner account younger than 14 days, and an unknown age', async () => {
-    world('ok', {}, { facts: facts({ ownerCreatedAt: new Date(Date.now() - 10 * 86_400_000).toISOString() }) });
-    expect((await sendTx(S.buyReq(A, FULL))).reason).toBe('Not bought: GitHub account only 10 days old (needs 14 days)');
+  it('the GitHub account age does not matter (owner 2026-12-08): a new or unknown age still buys', async () => {
+    world('ok', {}, { facts: facts({ ownerCreatedAt: new Date(Date.now() - 2 * 86_400_000).toISOString() }) });
+    expect((await sendTx(S.buyReq(A, FULL))).status).toBe('simulated');
     world('ok', {}, { facts: facts({ ownerCreatedAt: null }) });
-    expect((await sendTx(S.buyReq(A, FULL))).reason).toBe('Not bought: GitHub account age unknown');
+    expect((await sendTx(S.buyReq(A, FULL))).status).toBe('simulated');
   });
 
   it('refuses a fork without real own work', async () => {
@@ -174,7 +174,7 @@ describe('the real-builder gate (owner rule 2026-12-07: just buy real builder to
     }
   });
 
-  it('the real config/risk.json has the owner thresholds: score 60, strong match, account 14 days', async () => {
+  it('the real config/risk.json has the owner thresholds: score 60, strong match, no account age', async () => {
     const { buildersConfig, riskSchema } = await import('../../src/risk.js');
     const { readFileSync } = await import('node:fs');
     const real = riskSchema.parse(JSON.parse(readFileSync(new URL('../../config/risk.json', import.meta.url), 'utf8')));
@@ -187,7 +187,7 @@ describe('the real-builder gate (owner rule 2026-12-07: just buy real builder to
       mcapDropRemovePct: 95,
       buyMinScore: 60,
       buyRequireStrongMatch: true,
-      buyMinAccountAgeDays: 14,
+      buyMinAccountAgeDays: 0,
       confirmWindowHours: 6,
       confirmEveryMin: 10,
     });

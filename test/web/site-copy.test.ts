@@ -42,7 +42,7 @@ interface RiskFile {
 const risk = JSON.parse(read('config', 'risk.json')) as RiskFile;
 const max = `$${risk.maxTradeUsd}`;
 const minutes = `${risk.buyMaxSignalAgeSec / 60} minutes`;
-const REAL = `verified real builder (score ${risk.builders.buyMinScore}+, repo matches the project, account ${risk.builders.buyMinAccountAgeDays}+ days)`;
+const REAL = `verified real builder (score ${risk.builders.buyMinScore}+, repo matches the project)`;
 
 const PAGES = ['index.html', 'terminal.html', 'signals.html', 'builders.html', 'home.js', 'terminal.js', 'signals.js', 'builders.js', 'common.js'];
 
@@ -50,7 +50,7 @@ describe('the site says what the agent really does', () => {
   it('the config is the one these texts describe', () => {
     expect(risk.buyWithoutGithub).toBe(false);
     expect(risk.weakBuilderSizePct).toBe(0);
-    expect(risk.builders).toMatchObject({ buyMinScore: 60, buyRequireStrongMatch: true, buyMinAccountAgeDays: 14, recheckHours: 6, quietDays: 14 });
+    expect(risk.builders).toMatchObject({ buyMinScore: 60, buyRequireStrongMatch: true, buyMinAccountAgeDays: 0, recheckHours: 6, quietDays: 14 });
     expect(risk.exits).toMatchObject({ stopLossPct: null, trailingStopPct: null, liquidityBreakPct: null, timeStopHours: null, neverSellAtLoss: true });
     expect(risk.exits.takeProfit).toEqual([{ atMultiple: 3, sellCostMultiple: 1.1 }]);
     expect(risk.exits.moonbagPct).toBeGreaterThan(0);
@@ -110,7 +110,7 @@ describe('the site says what the agent really does', () => {
     expect(buy).toContain(max);
     expect(buy).toContain('verified real builder');
     expect(buy).toContain(`builder score of ${risk.builders.buyMinScore} or more`);
-    expect(buy).toContain(`at least ${risk.builders.buyMinAccountAgeDays} days old`);
+    expect(buy).not.toMatch(/days old/);
     expect(buy).toMatch(/Never without GitHub/);
     expect(buy).toMatch(/red flag/);
     expect(buy).toContain(`at most ${risk.maxOpenPositions}`);

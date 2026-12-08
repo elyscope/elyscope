@@ -138,7 +138,7 @@ export const riskSchema = z.object({
       /** The agent buys only when the repo clearly belongs to the project (strong match). */
       buyRequireStrongMatch: z.boolean().default(true),
       /** The agent buys only when the GitHub owner account is at least this many days old. */
-      buyMinAccountAgeDays: z.number().min(0).default(14),
+      buyMinAccountAgeDays: z.number().min(0).default(0),
       /**
        * Late confirmation (owner decision 2026-12-08, "strict + late confirmation"):
        * a pass whose builder check is ok but not confirmed by the project (neither

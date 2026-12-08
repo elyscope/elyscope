@@ -89,13 +89,12 @@
   <li>the pass is fresh: at most 5 minutes old, or at most 5 minutes since the project confirmed the token (see below)</li>
   <li>builder verdict ok with a builder score of 60 or more</li>
   <li>the project confirms the token: its repo or its own website names the token address or the launch wallet</li>
-  <li>the GitHub owner account is at least 14 days old</li>
   <li>not a fork without real own work, no LARP sign</li>
   <li>not flagged or removed on the Builders List</li>
 </ul>
 <p>Never without GitHub, never a weak builder, never a red flag. When the agent does not buy, the journal says why in plain words, for example "Not bought: the project has not confirmed this token yet".</p>
 
-<div class="hint info"><p class="hint-title">Owner approval</p><p>The owner can approve one token for 24 hours when it falls short only on the builder score, the repo match or the account age. Everything else still applies: the fresh on-chain check, the entry rule, the call first, every limit. A red flag, a LARP sign or a flag on the Builders List can never be approved.</p></div>
+<div class="hint info"><p class="hint-title">Owner approval</p><p>The owner can approve one token for 24 hours when it falls short only on the builder score or the repo match. Everything else still applies: the fresh on-chain check, the entry rule, the call first, every limit. A red flag, a LARP sign or a flag on the Builders List can never be approved.</p></div>
 
 <h2 id="confirmed-later">Confirmed later<a class="gb-anchor" href="#confirmed-later" aria-label="Link to this section">#</a></h2>
 <p>The agent buys only when the project itself confirms the token. Many teams name their token in the README or on their website a little after the launch, so a token that is not confirmed yet is <a href="/docs/builder-check#late-confirmation">checked again every 10 minutes for 6 hours after its launch</a>. When the confirmation appears, the on-chain checks run again at that moment. Only if they still pass does the 5 minute buy window open, counted from the confirmation, not from the first pass. Every other rule on this page still applies. Not confirmed within 6 hours means no buy.</p>
