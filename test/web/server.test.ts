@@ -783,6 +783,27 @@ describe('public API /api/v1', () => {
   it('read-only: POST is refused', async () => {
     expect((await call(srv.port, '/api/v1/launches', { method: 'POST' })).status).toBe(405);
   });
+
+  it('wallets: a bad address is a JSON 400; with every source down the answer is nulls and notes, not a 500', async () => {
+    const paths = JSON.parse((await call(srv.port, '/api/v1')).body).data.endpoints.map((e: { path: string }) => e.path);
+    expect(paths).toContain('/api/v1/elysium/wallets/{address}');
+    expect(paths).toContain('/api/v1/elysium/wallets/{address}/transactions');
+    for (const bad of ['/api/v1/elysium/wallets/0x123', `/api/v1/elysium/wallets/0x${'zz'.repeat(20)}/transactions`]) {
+      const r = await call(srv.port, bad);
+      expect(r.status, bad).toBe(400);
+      expect(JSON.parse(r.body).error).toMatch(/not a wallet address/);
+    }
+    const w = await call(srv.port, `/api/v1/elysium/wallets/0x${'ab'.repeat(20)}`);
+    expect(w.status).toBe(200);
+    const j = JSON.parse(w.body);
+    expect(j.data.hype.balance).toBe('1.5'); // the mocked RPC balance
+    expect(j.data.tokens).toBeNull();
+    expect(j.data.notes.length).toBeGreaterThan(0);
+    expectNoSecrets(w, 'wallet');
+    const t = await call(srv.port, `/api/v1/elysium/wallets/0x${'ab'.repeat(20)}/transactions?limit=5`);
+    expect(t.status).toBe(200);
+    expect(JSON.parse(t.body).data).toMatchObject({ limit: 5, page: 1, transactions: null, tokenTransfers: null });
+  });
 });
 
 describe('pages and static files', () => {
@@ -1001,6 +1022,7 @@ describe('the web code never reaches secrets, the sender or the posting clients'
       join(ROOT, 'src', 'services', 'web.ts'),
       join(ROOT, 'src', 'api', 'v1.ts'),
       join(ROOT, 'src', 'api', 'elysium.ts'),
+      join(ROOT, 'src', 'api', 'wallets.ts'),
       ...readdirSync(join(ROOT, 'src', 'api', 'sources'))
         .filter((f) => f.endsWith('.ts'))
         .map((f) => join(ROOT, 'src', 'api', 'sources', f)),

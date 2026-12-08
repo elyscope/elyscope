@@ -15,17 +15,45 @@ const HYPEREVM_RPC = 'https://rpc.hyperliquid.xyz/evm';
 
 const hyperevm = createPublicClient({ transport: http(HYPEREVM_RPC, { timeout: 15_000, retryCount: 2 }) });
 
+const RATE_TTL_MS = 300_000;
+let rateCache: { value: number; at: number } | null = null;
+let rateInflight: Promise<number | null> | null = null;
+
+/**
+ * HYPE per kHYPE from Kinetiq's StakingAccountant on HyperEVM, cached for 5 minutes.
+ * Null when the read fails (a failure is not cached).
+ */
+export async function hypePerKhype(): Promise<number | null> {
+  if (rateCache && Date.now() - rateCache.at < RATE_TTL_MS) return rateCache.value;
+  if (rateInflight) return rateInflight;
+  rateInflight = hyperevm
+    .readContract({ address: KINETIQ_ACCOUNTANT_HYPEREVM, abi: parseAbi(['function kHYPEToHYPE(uint256) view returns (uint256)']), functionName: 'kHYPEToHYPE', args: [10n ** 18n] })
+    .then((rate) => {
+      const value = Number(formatUnits(rate, 18));
+      if (!Number.isFinite(value) || value <= 0) return null;
+      rateCache = { value, at: Date.now() };
+      return value;
+    })
+    .catch(() => null)
+    .finally(() => {
+      rateInflight = null;
+    });
+  return rateInflight;
+}
+
+/** Tests only: set (or clear with null) the cached kHYPE rate. */
+export function setKhypeRateForTest(value: number | null): void {
+  rateCache = value === null ? null : { value, at: Date.now() };
+}
+
 export async function readStaking() {
   const [supply, rate, hype] = await Promise.all([
     publicClient.readContract({ address: KHYPE_ELYSIUM, abi: parseAbi(['function totalSupply() view returns (uint256)']), functionName: 'totalSupply' }),
-    hyperevm
-      .readContract({ address: KINETIQ_ACCOUNTANT_HYPEREVM, abi: parseAbi(['function kHYPEToHYPE(uint256) view returns (uint256)']), functionName: 'kHYPEToHYPE', args: [10n ** 18n] })
-      .catch(() => null),
+    hypePerKhype(),
     hypeUsd().catch(() => null),
   ]);
   const bridged = Number(formatUnits(supply, 18));
-  const hypePerKhype = rate === null ? null : Number(formatUnits(rate, 18));
-  const valueHype = hypePerKhype === null ? null : bridged * hypePerKhype;
+  const valueHype = rate === null ? null : bridged * rate;
   return {
     source: 'Elysium chain (bridged kHYPE supply) and HyperEVM (Kinetiq exchange rate)',
     count: 1,
@@ -36,7 +64,7 @@ export async function readStaking() {
         type: 'liquid staking (bridged from HyperEVM)',
         address: KHYPE_ELYSIUM.toLowerCase(),
         underlying: 'HYPE',
-        hypePerToken: hypePerKhype,
+        hypePerToken: rate,
         supplyOnElysium: bridged,
         valueHype,
         valueUsd: valueHype !== null && hype ? valueHype * hype.usd : null,

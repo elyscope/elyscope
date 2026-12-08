@@ -21,6 +21,7 @@ const WAD = 10n ** 18n;
 const MORPHO_ABI = parseAbi([
   'function market(bytes32 id) view returns (uint128 totalSupplyAssets, uint128 totalSupplyShares, uint128 totalBorrowAssets, uint128 totalBorrowShares, uint128 lastUpdate, uint128 fee)',
   'function idToMarketParams(bytes32 id) view returns (address loanToken, address collateralToken, address oracle, address irm, uint256 lltv)',
+  'function position(bytes32 id, address user) view returns (uint256 supplyShares, uint128 borrowShares, uint128 collateral)',
 ]);
 const IRM_ABI = parseAbi([
   'struct MarketParams { address loanToken; address collateralToken; address oracle; address irm; uint256 lltv; }',
@@ -32,7 +33,8 @@ const ERC20_ABI = parseAbi(['function symbol() view returns (string)', 'function
 
 let marketIds: { ids: Hex[]; at: number } | null = null;
 
-async function listMarketIds(): Promise<Hex[]> {
+/** The Kinlend market ids (CreateMarket events via the explorer logs API), cached for an hour. */
+export async function listMarketIds(): Promise<Hex[]> {
   if (marketIds && Date.now() - marketIds.at < 3_600_000) return marketIds.ids;
   const url = `${EXPLORER_API}?module=logs&action=getLogs&fromBlock=${START_BLOCK}&toBlock=latest&address=${KINLEND_MORPHO}&topic0=${CREATE_MARKET_TOPIC}`;
   const r = await fetch(url, { signal: AbortSignal.timeout(20_000) });
@@ -46,7 +48,8 @@ async function listMarketIds(): Promise<Hex[]> {
 
 const tokenInfo = new Map<string, { symbol: string | null; decimals: number | null }>();
 
-async function token(addr: Address) {
+/** Symbol and decimals of a token (cached once decimals are known); null fields when unreadable. */
+export async function tokenMeta(addr: Address): Promise<{ symbol: string | null; decimals: number | null }> {
   const k = addr.toLowerCase();
   const hit = tokenInfo.get(k);
   if (hit && hit.decimals !== null) return hit;
@@ -72,8 +75,8 @@ async function readMarket(id: Hex) {
   const [totalSupplyAssets, totalSupplyShares, totalBorrowAssets, totalBorrowShares, lastUpdate, fee] = m;
   const [loanToken, collateralToken, oracle, irm, lltv] = p;
   const [loan, coll, rate, price] = await Promise.all([
-    token(loanToken),
-    token(collateralToken),
+    tokenMeta(loanToken),
+    tokenMeta(collateralToken),
     publicClient
       .readContract({
         address: irm,
@@ -126,4 +129,72 @@ export async function readLending() {
     count: markets.length,
     markets: markets.map((m) => ({ protocol: 'Kinlend', ...m })),
   };
+}
+
+/** Multicall3, verified to have code on Elysium (99901) on 2026-12-08. */
+export const MULTICALL3: Address = '0xcA11bde05977b3631167028862bE2a173976CA11';
+const VIRTUAL_SHARES = 10n ** 6n;
+const VIRTUAL_ASSETS = 1n;
+
+/** Morpho's SharesMathLib: assets of `shares`, rounded down (supply) or up (borrow). */
+export function sharesToAssets(shares: bigint, totalAssets: bigint, totalShares: bigint, roundUp: boolean): bigint {
+  const num = shares * (totalAssets + VIRTUAL_ASSETS);
+  const den = totalShares + VIRTUAL_SHARES;
+  return roundUp ? (num + den - 1n) / den : num / den;
+}
+
+export interface LendingPosition {
+  protocol: 'Kinlend';
+  marketId: Hex;
+  loanToken: { address: string; symbol: string | null; decimals: number | null };
+  collateralToken: { address: string; symbol: string | null; decimals: number | null };
+  /** Loan token units, decimal strings; null when the token's decimals are unknown. */
+  supplied: string | null;
+  borrowed: string | null;
+  /** Collateral token units. */
+  collateral: string | null;
+  lltvPct: number;
+}
+
+/**
+ * The wallet's Kinlend positions: position(id, user) for every market in one
+ * multicall, then the totals and tokens of the markets where it has something.
+ * Supplied and borrowed come from the shares and the market totals as of the
+ * market's last update (interest accrued since then is not added).
+ */
+export async function readLendingPositions(user: Address): Promise<LendingPosition[]> {
+  const ids = await listMarketIds();
+  if (ids.length === 0) return [];
+  const res = await publicClient.multicall({
+    contracts: ids.map((id) => ({ address: KINLEND_MORPHO, abi: MORPHO_ABI, functionName: 'position' as const, args: [id, user] as const })),
+    multicallAddress: MULTICALL3,
+    allowFailure: true,
+  });
+  const out: LendingPosition[] = [];
+  for (let i = 0; i < ids.length; i++) {
+    const r = res[i];
+    if (!r || r.status !== 'success') throw new Error('kinlend position read failed');
+    const [supplyShares, borrowShares, collateral] = r.result as readonly [bigint, bigint, bigint];
+    if (supplyShares === 0n && borrowShares === 0n && collateral === 0n) continue;
+    const id = ids[i]!;
+    const [m, p] = await Promise.all([
+      publicClient.readContract({ address: KINLEND_MORPHO, abi: MORPHO_ABI, functionName: 'market', args: [id] }),
+      publicClient.readContract({ address: KINLEND_MORPHO, abi: MORPHO_ABI, functionName: 'idToMarketParams', args: [id] }),
+    ]);
+    const [totalSupplyAssets, totalSupplyShares, totalBorrowAssets, totalBorrowShares] = m;
+    const [loanToken, collateralToken, , , lltv] = p;
+    const [loan, coll] = await Promise.all([tokenMeta(loanToken), tokenMeta(collateralToken)]);
+    const fmt = (v: bigint, d: number | null) => (d === null ? null : formatUnits(v, d));
+    out.push({
+      protocol: 'Kinlend',
+      marketId: id,
+      loanToken: { address: loanToken.toLowerCase(), ...loan },
+      collateralToken: { address: collateralToken.toLowerCase(), ...coll },
+      supplied: fmt(sharesToAssets(supplyShares, totalSupplyAssets, totalSupplyShares, false), loan.decimals),
+      borrowed: fmt(sharesToAssets(borrowShares, totalBorrowAssets, totalBorrowShares, true), loan.decimals),
+      collateral: fmt(collateral, coll.decimals),
+      lltvPct: Number((lltv * 10_000n) / WAD) / 100,
+    });
+  }
+  return out;
 }

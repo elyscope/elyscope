@@ -14,7 +14,7 @@
   "data": { ... },
   "meta": { "generatedAt": 1765200000, "docs": "https://elyscope.fun/docs/api" }
 }</code></pre>
-<p>An error is <code>{ "error": "..." }</code> with status 404 (unknown endpoint or token), 429 (too many requests) or 503 (the data is still loading after a restart, try again in a minute).</p>
+<p>An error is <code>{ "error": "..." }</code> with status 400 (a bad address), 404 (unknown endpoint or token), 429 (too many requests) or 503 (the data is still loading after a restart, try again in a minute).</p>
 
 <h2 id="launches">Launches and tokens</h2>
 <table>
@@ -58,5 +58,22 @@
   </tbody>
 </table>
 <pre><code>curl "https://elyscope.fun/api/v1/elysium/pools?sort=volume&amp;limit=20"</code></pre>
+
+<h2 id="wallets">Any wallet</h2>
+<p>Everything about one Elysium wallet in one call, read when you ask (not in the background). Answers are kept for about a minute per wallet.</p>
+<table>
+  <thead><tr><th>Endpoint</th><th>What you get</th></tr></thead>
+  <tbody>
+    <tr><td><code>/elysium/wallets/{address}</code></td><td>HYPE balance; every token held with its USD price and value; kHYPE held as staked HYPE with its value in HYPE; Kinlend lending positions (supplied, borrowed, collateral); Montra launches and trades; and a portfolio total in USD.</td></tr>
+    <tr><td><code>/elysium/wallets/{address}/transactions</code></td><td>The latest transactions and token transfers, newest first: time, hash, from, to, amount (a decimal string), and <code>direction</code> (<code>in</code>, <code>out</code> or <code>self</code>). <code>limit</code>: up to 100 (default 25). <code>page</code>: up to 50.</td></tr>
+  </tbody>
+</table>
+<ul>
+  <li><strong>Sources:</strong> balances from the Elysium RPC and the Elysium explorer, prices from GeckoTerminal (the explorer's price when GeckoTerminal has none, see <code>priceSource</code>), lending read from the Kinlend contracts, trades from Montra.</li>
+  <li><strong>The total</strong> (<code>portfolio.totalUsd</code>) adds only the values we know. <code>unpricedItems</code> says how many were left out because they have no price.</li>
+  <li><strong>A part that fails</strong> is <code>null</code> and <code>notes</code> says why; the rest still answers. Realized profit is not given: it cannot be worked out exactly from public data.</li>
+  <li>A bad address answers <code>400</code>. When too many new wallets are asked at once, you get <code>429</code>: try again in a minute.</li>
+</ul>
+<pre><code>curl "https://elyscope.fun/api/v1/elysium/wallets/0xa37f1dda5b9d3e4a841f4c5fa48719a3b66272a8"</code></pre>
 
 <div class="hint info"><p class="hint-title">Public testing</p><p>The API is new and free. Fields may be added; existing fields keep their meaning within v1. Nothing here is financial advice.</p></div>

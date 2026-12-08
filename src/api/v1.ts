@@ -36,6 +36,7 @@ import {
   type SignalsStatus,
 } from '../web/data.js';
 import { elysiumSnapshot, type ElysiumPart } from './elysium.js';
+import { WALLET_RE, WalletBusyError, walletJson, walletTxJson } from './wallets.js';
 
 export const API_PREFIX = '/api/v1';
 export const API_DOCS_URL = 'https://elyscope.fun/docs/api';
@@ -89,6 +90,15 @@ export const ENDPOINTS: Endpoint[] = [
   { path: '/api/v1/elysium/lending', about: 'Elysium lending markets: supplied, borrowed, utilization, supply and borrow APY per asset.' },
   { path: '/api/v1/elysium/staking', about: 'Liquid staking and vaults on Elysium: exchange rate and total value.' },
   { path: '/api/v1/elysium/protocols', about: 'DeFi protocols on Elysium with their total value locked.' },
+  {
+    path: '/api/v1/elysium/wallets/{address}',
+    about: 'Any Elysium wallet in one call: HYPE and token balances with USD values, staked HYPE (kHYPE), Kinlend lending positions, Montra launches and trades.',
+  },
+  {
+    path: '/api/v1/elysium/wallets/{address}/transactions',
+    about: "A wallet's latest transactions and token transfers, newest first.",
+    params: { limit: '1 to 100 (default 25)', page: '1 to 50 (default 1)' },
+  },
 ];
 
 function PAGE_PARAMS(): Record<string, string> {
@@ -128,6 +138,17 @@ function elysiumPart(part: ElysiumPart): unknown {
 }
 
 const TOKEN_PATH = /^\/api\/v1\/tokens\/(0x[0-9a-fA-F]{40})\/?$/;
+const WALLET_PATH = /^\/api\/v1\/elysium\/wallets\/([^/]{1,100})(\/transactions)?\/?$/;
+
+/** A wallet lookup: a busy lookup budget answers 429. */
+async function walletLookup<T>(read: () => Promise<T>): Promise<T> {
+  try {
+    return await read();
+  } catch (e) {
+    if (e instanceof WalletBusyError) throw new ApiError(429, e.message);
+    throw e;
+  }
+}
 
 /** True for any path under /api/v1 (known or not: unknown ones answer a JSON 404). */
 export function isApiV1Path(path: string): boolean {
@@ -150,6 +171,19 @@ export function apiV1Request(rawPath: string, p: URLSearchParams): ApiRequest {
       if (!row) throw new ApiError(404, 'this token was never scanned');
       return row;
     });
+  }
+
+  const wm = WALLET_PATH.exec(rawPath);
+  if (wm) {
+    const addr = wm[1]!;
+    if (!WALLET_RE.test(addr)) throw new ApiError(400, 'not a wallet address: expected 0x and 40 hex characters');
+    const wallet = addr.toLowerCase();
+    if (wm[2]) {
+      const limit = intParam(p.get('limit'), 25, 1, 100);
+      const page = intParam(p.get('page'), 1, 1, 50);
+      return wrap(`${API_PREFIX}/elysium/wallets/${wallet}/transactions?limit=${limit}&page=${page}`, () => walletLookup(() => walletTxJson(wallet, page, limit)));
+    }
+    return wrap(`${API_PREFIX}/elysium/wallets/${wallet}`, () => walletLookup(() => walletJson(wallet)));
   }
 
   switch (path) {
