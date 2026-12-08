@@ -74,8 +74,10 @@ export interface ScoreInput {
   contract: { verified: boolean | null; ownerRenounced: boolean | null; montraStandard?: boolean };
   holders: {
     count: number | null;
-    /** Top 10 share of the supply outside pools, lockers and contracts, in percent. */
+    /** Top 10 share of the total supply outside the pool (Montra) or outside pools and contracts (explorer), in percent. */
     top10Pct: number | null;
+    /** How the top 10 was counted, for the reason text. */
+    top10Basis?: string;
     /** The biggest single non-contract holder, in percent. */
     topOnePct: number | null;
   };
@@ -116,7 +118,7 @@ export function computeScore(i: ScoreInput): ScoreOut {
     if (h.top10Pct !== null) {
       // 20% or less in the top 10 is full marks, 60% or more is none.
       pts += lin(h.top10Pct, 60, 20, 15);
-      why.push(`top 10 wallets hold ${pct(h.top10Pct)} (pools and contracts left out)`);
+      why.push(`top 10 wallets ${h.top10Basis ?? 'outside pools and contracts'} hold ${pct(h.top10Pct)} of the supply`);
     }
     if (h.count !== null) {
       pts += logLin(h.count, 20, 1000, 10);
@@ -239,7 +241,7 @@ function holdersInput(t: TokenAnswer): ScoreInput['holders'] {
   // Montra's own view leaves the pool out and is share of the circulating supply: best for Montra tokens.
   if (h.montra && num(h.montra.top10Pct) !== null) {
     const first = h.top?.find((x) => x.isContract !== true);
-    return { count: num(h.count), top10Pct: num(h.montra.top10Pct), topOnePct: first ? num(first.sharePct) : null };
+    return { count: num(h.count), top10Pct: num(h.montra.top10Pct), top10Basis: 'outside the pool', topOnePct: first ? num(first.sharePct) : null };
   }
   const people = (h.top ?? []).filter((x) => x.isContract === false && x.sharePct !== null);
   const known = h.top !== null && h.top.every((x) => x.isContract !== null);
