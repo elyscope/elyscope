@@ -1025,7 +1025,8 @@ button.copy:disabled { opacity: 0.5; cursor: default; }
 
 /* The Elyscope Score page (/token) */
 .sc-form { display: flex; gap: var(--s2); margin: var(--s3) 0 var(--s2); }
-.sc-input { flex: 1; min-width: 0; background: var(--raise); border: 1px solid var(--line); border-radius: 10px; color: var(--text); font: 15px var(--mono); padding: 10px 12px; }
+.sc-input { flex: 1 1 0; min-width: 0; background: var(--raise); border: 1px solid var(--line); border-radius: 10px; color: var(--text); font: 15px var(--mono); padding: 10px 12px; }
+.sc-form .btn { flex: 0 0 auto; }
 .sc-input:focus { outline: none; border-color: var(--accent); }
 .sc-msg { min-height: 1.4em; color: var(--sub); font-size: var(--fs-small); margin: 0 0 var(--s2); }
 .sc-panel { padding: 20px; }
