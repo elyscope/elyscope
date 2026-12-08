@@ -21,7 +21,7 @@ import { parseAbi, type Address } from 'viem';
 import { publicClient } from '../chain.js';
 import { now } from '../db.js';
 import { tokenAddress, tokenJson } from './tokens.js';
-import { lockSummary, type LockSummary } from './score-locks.js';
+import type { LockSummary } from './sources/locks.js';
 
 const EXPLORER_API = 'https://elysium.kinetiq.xyz/api';
 
@@ -257,7 +257,8 @@ interface ScannedRow {
 
 export async function scoreJson(raw: string) {
   const token = tokenAddress(raw);
-  const [t, contract, locks] = await Promise.all([tokenJson(token), readContract(token).catch(() => ({ verified: null, ownerRenounced: null })), lockSummary(token)]);
+  const [t, contract] = await Promise.all([tokenJson(token), readContract(token).catch(() => ({ verified: null, ownerRenounced: null }))]);
+  const locks: LockSummary | null = t.locks ? t.locks.summary : null;
   const m = t.market;
   const row = (t.elyscope ?? null) as ScannedRow | null;
   const input: ScoreInput = {

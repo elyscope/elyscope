@@ -165,13 +165,23 @@
 <table>
   <thead><tr><th>Endpoint</th><th>What you get</th></tr></thead>
   <tbody>
-    <tr><td><code>/elysium/tokens/{address}</code></td><td><code>token</code>: name, symbol, decimals and total supply, read on chain. <code>market</code>: price, market cap, FDV, 24h volume, 24h change, liquidity and up to 20 pools (from GeckoTerminal). <code>holders</code>: holder count and the top 20 holders with their share of the supply (from the Elysium explorer; for Montra tokens also Montra's view without the pool). <code>montra</code>: launch data for a Montra token. <code>elyscope</code>: our own scan if we checked the token. <code>links</code>: explorer, GeckoTerminal, Montra.</td></tr>
+    <tr><td><code>/elysium/tokens/{address}</code></td><td><code>token</code>: name, symbol, decimals and total supply, read on chain. <code>market</code>: price, market cap, FDV, 24h volume, 24h change, liquidity and up to 20 pools (from GeckoTerminal). <code>holders</code>: holder count and the top 20 holders with their share of the supply (from the Elysium explorer; for Montra tokens also Montra's view without the pool). <code>montra</code>: launch data for a Montra token. <code>elyscope</code>: our own scan if we checked the token. <code>locks</code>: the lock and burn check below. <code>links</code>: explorer, GeckoTerminal, Montra.</td></tr>
     <tr><td><code>/elysium/tokens/{address}/trades</code></td><td>The latest trades: time, side, amount, USD, wallet, transaction. Montra's trades for a Montra token, else the trades of the token's deepest pool on GeckoTerminal. <code>limit</code>: up to 100 (default 50).</td></tr>
   </tbody>
 </table>
 <p>Each part comes with a note in <code>sources</code>: where it comes from, when it was read, and an <code>error</code> when that source was busy or down. A part we could not read is <code>null</code>; the rest still answers. The address must be <code>0x</code> plus 40 hex characters. An address with no contract, or a contract that is not an ERC-20, answers 404. New addresses are limited to a few dozen a minute for everyone (429 past that), so poll the ones you need instead of scanning.</p>
 <p>Good to know: for coins listed on CoinGecko (USDC, for example), GeckoTerminal's market cap can count every chain, not only Elysium; the FDV uses the supply on Elysium. Montra trades show USD at the current HYPE price, not the price at the time of the trade.</p>
 <pre><code>curl "https://elyscope.fun/api/v1/elysium/tokens/0xba876237b0f021a6c6d852d6c26e107997cc5e81"</code></pre>
+<h2 id="locks">Locks and burns<a class="gb-anchor" href="#locks" aria-label="Link to this section">#</a></h2>
+<p>Is the liquidity locked, and how much of the supply is burned? One call per token, read on chain and cached for 5 minutes.</p>
+<table>
+  <thead><tr><th>Endpoint</th><th>What you get</th></tr></thead>
+  <tbody>
+    <tr><td><code>/elysium/locks/{address}</code></td><td><code>burned</code>: the balances at <code>0x...dEaD</code> and <code>0x0</code>, the total supply and <code>burnedPct</code>. <code>liquidity.pools</code>: every pool we found (Uniswap v4 pools from the PoolManager, v2 and v3 pools from GeckoTerminal and BoxaLocker), each with <code>lockedPct</code> (share of the liquidity in range held for good by a verified lock), <code>burnedPct</code> (v2 LP sent to a burn address), <code>lockedBy</code>, <code>permanent</code> and the locked positions. <code>tokenLocks</code>: tokens in a token locker. <code>summary</code>: <code>lockedLiquidityPct</code> (locked or burned, weighted by each pool's USD liquidity), <code>lockedLiquidityForever</code>, <code>earliestUnlockAt</code>, <code>burnedPct</code>, <code>lockedSupplyPct</code>.</td></tr>
+  </tbody>
+</table>
+<p>What counts as locked: on Elysium the locks are the launchpads' own. We count a lock only when the launchpad names the contract, it has code on Elysium and we saw it hold real launch liquidity: the Montra launch hook (its seed position), Ascend, Volta and Kleos v5 (their hooks never remove launch liquidity), PerpMe's PerpMeV4Locker and Boxa's BoxaLocker. All of them lock for good, so <code>earliestUnlockAt</code> is <code>null</code> today. UNCX, Team Finance and PinkLock are not deployed on Elysium. A pool whose launchpad says it is locked but whose contract we could not check (ElysPump, Kleos v4, Boxa on Uniswap v4) has <code>lockedPct</code> <code>null</code> and a <code>note</code>. <code>0</code> means we read the pool and no verified lock holds any of it. No token locker is verified on Elysium yet, so <code>lockedSupplyPct</code> is <code>null</code>. Tokens burned with <code>burn()</code> lower the supply instead of sitting at a burn address, so <code>burnedPct</code> does not count them.</p>
+<pre><code>curl "https://elyscope.fun/api/v1/elysium/locks/0x0ba2413ed1abb22e63d99daac468edb88af85697"</code></pre>
 <h2 id="launchpads">Every Elysium launchpad in one feed<a class="gb-anchor" href="#launchpads" aria-label="Link to this section">#</a></h2>
 <p>New tokens from Montra, Ascend, Volta, Boxa, ElysPump, Kleos and PerpMe, read straight from their contracts. We only list a launchpad once its contracts are confirmed on chain, from its own site or a verified explorer source.</p>
 <table>
@@ -202,6 +212,7 @@
 <li class="l2"><a href="#elysium">Elysium DeFi</a></li>
 <li class="l2"><a href="#wallets">Any wallet</a></li>
 <li class="l2"><a href="#any-token">Any Elysium token</a></li>
+<li class="l2"><a href="#locks">Locks and burns</a></li>
 <li class="l2"><a href="#launchpads">Every Elysium launchpad in one feed</a></li>
 </ul>
 </aside>

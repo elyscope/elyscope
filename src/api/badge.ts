@@ -53,6 +53,7 @@ export async function badgeFor(token: string): Promise<string> {
       svg = badgeSvg(s.score, s.grade);
       // A score with parts still missing (a busy source) is read again sooner.
       if (s.score === null) ttl = SHORT_TTL_MS;
+      else if (s.parts.some((x) => !x.known)) ttl = 2 * SHORT_TTL_MS;
     } catch (e) {
       svg = badgeSvg(null, e instanceof ApiError && e.status === 404 ? 'not enough data' : gradeOf(null));
       ttl = SHORT_TTL_MS;

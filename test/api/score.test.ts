@@ -6,7 +6,7 @@ const base = (over: Partial<ScoreInput> = {}): ScoreInput => ({
   contract: { verified: true, ownerRenounced: true },
   holders: { count: 1000, top10Pct: 20, topOnePct: 5 },
   liquidity: { usd: 100_000, marketCapUsd: 500_000 },
-  locks: { lockedLiquidityPct: 95, earliestUnlockAt: null, burnedPct: 40, lockedSupplyPct: 0 },
+  locks: { lockedLiquidityPct: 95, lockedLiquidityForever: true, earliestUnlockAt: null, burnedPct: 40, lockedSupplyPct: 0 },
   builder: { scanned: true, verdict: 'ok', score: 95, listStatus: null, onchainStatus: 'pass', onchainWhy: null },
   ...over,
 });
@@ -53,7 +53,7 @@ describe('Elyscope Score', () => {
 
   it('a lock ending within 30 days counts half', () => {
     const soon = Math.floor(Date.now() / 1000) + 5 * 86_400;
-    const a = computeScore(base({ locks: { lockedLiquidityPct: 90, earliestUnlockAt: soon, burnedPct: 0, lockedSupplyPct: 0 } }));
+    const a = computeScore(base({ locks: { lockedLiquidityPct: 90, lockedLiquidityForever: false, earliestUnlockAt: soon, burnedPct: 0, lockedSupplyPct: 0 } }));
     expect(a.parts.find((p) => p.key === 'locks')!.points).toBe(7.5);
   });
 

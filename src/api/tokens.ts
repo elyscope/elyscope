@@ -22,6 +22,7 @@ import { errMsg } from '../log.js';
 import { getHolders, getToken, getTradesPage, type ApiHolders, type ApiToken } from '../montra/api.js';
 import { elysiumTokenRow } from '../web/data.js';
 import { readHolderCount, readTopHolders } from './sources/explorer-holders.js';
+import { readLocks, type LockReport } from './sources/locks.js';
 import { GtBusyError } from './sources/gt-gate.js';
 import { readPoolTrades, readTokenMarket, type PoolTrade, type TokenMarket } from './sources/gt-token.js';
 import { ApiError } from './v1.js';
@@ -29,10 +30,12 @@ import { ApiError } from './v1.js';
 export const ADDRESS_RE = /^0x[0-9a-f]{40}$/;
 
 const MIN = 60_000;
-const TTL = { token: 10 * MIN, market: MIN, holders: 10 * MIN, montra: 10 * MIN, montraMissing: MIN, trades: MIN, failed: 15_000 } as const;
+const TTL = { token: 10 * MIN, market: MIN, holders: 10 * MIN, montra: 10 * MIN, montraMissing: MIN, trades: MIN, locks: MIN, failed: 15_000 } as const;
 /** How long a request waits for the token read, then for the other parts together. */
 const WAIT_TOKEN_MS = 4_000;
 const WAIT_PART_MS = 5_000;
+/** The lock check reads many pools one explorer call at a time: its own route waits longer. */
+const WAIT_LOCKS_MS = 20_000;
 export const NEW_LOOKUPS_PER_MIN = 30;
 const MAX_ENTRIES = 4_000;
 const TOP_HOLDERS = 20;
@@ -176,6 +179,12 @@ const montraPart = (token: string) =>
 
 const marketPart = (token: string) => part<TokenMarket | null>(`market:${token}`, WAIT_PART_MS, () => TTL.market, () => readTokenMarket(token));
 
+/** The lock and burn check (src/api/sources/locks.ts, cached there for 5 minutes), fed the market read above. */
+const locksPart = (token: string, mk: Result<TokenMarket | null>, waitMs: number) =>
+  part<LockReport>(`locks:${token}`, waitMs, () => TTL.locks, () => readLocks(token, mk.ok ? { market: mk.value } : { marketError: mk.error }));
+
+const LOCKS = 'Elysium chain (launchpad lock contracts, Uniswap v4 PoolManager, burn addresses), see /api/v1/elysium/locks/{address}';
+
 const EXPLORER = 'Elysium explorer API (elysium.kinetiq.xyz/api)';
 const MONTRA = 'Montra API (api.montramarkets.xyz)';
 
@@ -307,8 +316,9 @@ export async function tokenJson(raw: string) {
   const { r: tr, t } = await requireToken(token);
   const [mr, mk, eh] = await Promise.all([montraPart(token), marketPart(token), explorerHoldersPart(token, t)]);
   const montra = mr.ok ? mr.value : null;
-  // Montra's holder view (pool left out) only for a Montra token, once we know it is one.
-  const mh = montra ? await montraHoldersPart(token) : null;
+  // Montra's holder view (pool left out) only for a Montra token, once we know it is one;
+  // the lock check alongside it, fed the market read.
+  const [mh, lk] = await Promise.all([montra ? montraHoldersPart(token) : null, locksPart(token, mk, WAIT_PART_MS)]);
   const holders = holdersJson(eh, mh, t ? t.decimals : null);
   const market = mk.ok ? mk.value : null;
   return {
@@ -319,6 +329,7 @@ export async function tokenJson(raw: string) {
     holders: holders.data,
     montra: montra ? montraJson(montra) : null,
     elyscope: scanned(token),
+    locks: lk.ok ? lk.value : null,
     links: {
       explorer: addressUrl(token),
       geckoterminal: market ? `https://www.geckoterminal.com/elysium/tokens/${token}` : null,
@@ -330,8 +341,19 @@ export async function tokenJson(raw: string) {
       holders: holders.note,
       montra: note(MONTRA, mr, mr.ok && mr.value === null ? 'not a Montra token (or Montra did not answer)' : null),
       elyscope: { source: 'Elyscope scan (our own database), null when we never scanned this token', readAt: null, error: null },
+      locks: note(LOCKS, lk),
     },
   };
+}
+
+/** The lock and burn check of one ERC-20 on Elysium: /api/v1/elysium/locks/{address}. */
+export async function locksJson(raw: string) {
+  const token = tokenAddress(raw);
+  await requireToken(token);
+  const mk = await marketPart(token);
+  const lk = await locksPart(token, mk, WAIT_LOCKS_MS);
+  if (!lk.ok) throw new ApiError(503, `the lock check did not finish: ${lk.error}`);
+  return lk.value;
 }
 
 interface TradeOut {
